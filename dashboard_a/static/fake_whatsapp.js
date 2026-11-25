@@ -5,8 +5,8 @@
 // ---- Settings -------------------------------------------------------------
 // Where messages are sent. TEMPORARY: points at the placeholder echo bot.
 // When the real bot exists, change this one line (e.g. to "/whatsapp/webhook").
-const WEBHOOK_URL = "/temp-echo-webhook";
-const UPLOAD_URL = "/fake-upload";
+const WEBHOOK_URL = "/dev/temp-echo-webhook";
+const UPLOAD_URL = "/dev/fake-upload";
 
 // ---- Page elements --------------------------------------------------------
 const chat = document.getElementById("chat");
