@@ -1,0 +1,5 @@
+google-genai
+python-dotenv
+pillow
+pillow-heif
+pydantic

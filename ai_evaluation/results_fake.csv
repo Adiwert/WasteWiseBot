@@ -1,0 +1,27 @@
+filename,true_label,also_acceptable,predicted,confidence,size,standing_water,needs_review,reason,seconds,model
+IMG_4122.HEIC,not_rubbish,,illegal_dumping,0.69,large,False,False,fake result,0.0,fake
+IMG_4123.HEIC,not_rubbish,,littering,0.92,medium,False,False,fake result,0.0,fake
+IMG_4124.HEIC,illegal_dumping,not_rubbish,drain_blockage,0.45,medium,False,True,fake result,0.0,fake
+IMG_4125.HEIC,littering,,drain_blockage,0.73,medium,False,False,fake result,0.0,fake
+IMG_4126.HEIC,littering,not_rubbish,illegal_dumping,0.98,small,False,False,fake result,0.0,fake
+IMG_4127.HEIC,not_rubbish,,illegal_dumping,0.68,large,False,False,fake result,0.0,fake
+IMG_4128.HEIC,illegal_dumping,bulky_waste,drain_blockage,0.85,small,False,False,fake result,0.0,fake
+IMG_4130.HEIC,not_rubbish,,bulky_waste,0.75,medium,True,False,fake result,0.0,fake
+IMG_4136.HEIC,bulky_waste,overflowing_bin;illegal_dumping,drain_blockage,0.55,medium,True,True,fake result,0.0,fake
+IMG_4137.HEIC,not_rubbish,,overflowing_bin,0.68,large,False,False,fake result,0.0,fake
+IMG_4138.HEIC,not_rubbish,,drain_blockage,0.98,large,False,False,fake result,0.0,fake
+IMG_4139.HEIC,not_rubbish,,bulky_waste,0.92,large,False,False,fake result,0.0,fake
+IMG_4140.HEIC,not_rubbish,,drain_blockage,0.66,large,False,False,fake result,0.0,fake
+IMG_4141.HEIC,not_rubbish,,littering,0.76,medium,False,False,fake result,0.0,fake
+IMG_7978.HEIC,not_rubbish,,not_rubbish,0.63,medium,False,False,fake result,0.0,fake
+IMG_7979.HEIC,drain_blockage,not_rubbish,illegal_dumping,0.85,medium,True,False,fake result,0.0,fake
+IMG_7980.HEIC,illegal_dumping,,not_rubbish,0.72,small,True,False,fake result,0.0,fake
+IMG_7981.HEIC,littering,,overflowing_bin,0.51,small,False,True,fake result,0.0,fake
+IMG_7982.HEIC,not_rubbish,,illegal_dumping,0.84,large,False,False,fake result,0.0,fake
+IMG_7983.HEIC,littering,,illegal_dumping,0.52,large,False,True,fake result,0.0,fake
+IMG_7984.HEIC,illegal_dumping,overflowing_bin,littering,0.82,small,False,False,fake result,0.0,fake
+IMG_7985.HEIC,littering,,not_rubbish,0.79,medium,True,False,fake result,0.0,fake
+IMG_7986.HEIC,littering,,drain_blockage,0.86,small,False,False,fake result,0.0,fake
+IMG_7987.HEIC,not_rubbish,,littering,0.88,medium,False,False,fake result,0.0,fake
+IMG_7988.HEIC,bulky_waste,overflowing_bin,illegal_dumping,0.96,medium,False,False,fake result,0.0,fake
+IMG_7989.HEIC,not_rubbish,,not_rubbish,0.62,small,False,False,fake result,0.0,fake
