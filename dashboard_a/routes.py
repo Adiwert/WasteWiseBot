@@ -20,6 +20,7 @@ URLs (all under /dev/, /dashboard/ or /dashboard-a/ so they don't clash with any
 
 import os
 import uuid
+from datetime import datetime, timedelta
 from html import escape
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -130,35 +131,64 @@ def map_page():
     return FileResponse(os.path.join(STATIC_DIR, "map.html"))
 
 
+def case_tag(case):
+    return case["final_tag"] or case["ai_tag"]
+
+
+def landmark_summary(landmark, hotspot_ids):
+    all_reports = [c for c in sample_data.CASES if c["landmark_id"] == landmark["id"]]
+    cases = [c for c in all_reports if c["duplicate_of"] is None]
+    open_cases = [c for c in cases if c["status"] in OPEN_STATUSES]
+
+    status_counts = {}
+    for status in ["New", "Assigned", "Escalated", "Returned"]:
+        status_counts[status] = len([c for c in open_cases if c["status"] == status])
+
+    highest_risk = None
+    highest_risk_tag = None
+    for case in open_cases:
+        if case["risk_score"] is not None:
+            if highest_risk is None or case["risk_score"] > highest_risk:
+                highest_risk = case["risk_score"]
+                highest_risk_tag = case_tag(case)
+
+    tag_counts = {}
+    for case in open_cases:
+        tag = case_tag(case)
+        if tag:
+            tag_counts[tag] = tag_counts.get(tag, 0) + 1
+    most_reported = max(tag_counts, key=tag_counts.get) if tag_counts else None
+
+    last_report = None
+    for case in all_reports:
+        if last_report is None or case["created_at"] > last_report:
+            last_report = case["created_at"]
+
+    thirty_days_ago = (datetime.now() - timedelta(days=30)).isoformat(timespec="minutes")
+    fixed_last_30_days = len([
+        c for c in cases
+        if c["status"] == "Resolved" and c["resolved_at"] and c["resolved_at"] >= thirty_days_ago
+    ])
+
+    return {
+        "id": landmark["id"],
+        "number": landmark["number"],
+        "name": landmark["name"],
+        "lat": landmark["lat"],
+        "lng": landmark["lng"],
+        "owner": landmark["owner"],
+        "open_cases": len(open_cases),
+        "hotspot": landmark["id"] in hotspot_ids,
+        "status_counts": status_counts,
+        "highest_risk": highest_risk,
+        "highest_risk_tag": highest_risk_tag,
+        "most_reported": most_reported,
+        "last_report": last_report,
+        "fixed_last_30_days": fixed_last_30_days,
+    }
+
+
 @router.get("/dashboard/api/map-data")
 def map_data():
-    """
-    One entry per landmark: where it is, how many open cases it has,
-    and whether it's a hotspot. The map page asks for this every few seconds.
-    """
-    # Hotspots come from the tech lead's rule - we never work it out ourselves.
     hotspot_ids = sample_data.get_hotspot_landmark_ids()
-
-    result = []
-    for landmark in sample_data.LANDMARKS:
-        # Count open cases here. Duplicates are skipped because they were
-        # merged into another case (the duplicate rule belongs to the tech lead;
-        # we only read its result from duplicate_of).
-        open_cases = 0
-        for case in sample_data.CASES:
-            if (case["landmark_id"] == landmark["id"]
-                    and case["status"] in OPEN_STATUSES
-                    and case["duplicate_of"] is None):
-                open_cases += 1
-
-        result.append({
-            "id": landmark["id"],
-            "number": landmark["number"],
-            "name": landmark["name"],
-            "lat": landmark["lat"],
-            "lng": landmark["lng"],
-            "owner": landmark["owner"],
-            "open_cases": open_cases,
-            "hotspot": landmark["id"] in hotspot_ids,
-        })
-    return result
+    return [landmark_summary(landmark, hotspot_ids) for landmark in sample_data.LANDMARKS]

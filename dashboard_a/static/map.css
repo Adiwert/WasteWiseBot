@@ -60,3 +60,17 @@ body {
 .dot.hotspot { background: #d93025; }
 .dot.open { background: #f29900; }
 .dot.clear { background: #1e8e3e; }
+
+.popup { font-size: 13px; line-height: 1.6; min-width: 230px; }
+.popup-title { font-size: 15px; margin-bottom: 2px; }
+.popup hr { border: none; border-top: 1px solid #eee; margin: 6px 0; }
+.popup .small { color: #555; font-size: 12px; }
+.hotspot-tag { color: #d93025; font-weight: bold; font-size: 12px; }
+.popup-link {
+    display: inline-block;
+    margin-top: 6px;
+    color: #008069;
+    font-weight: bold;
+    text-decoration: none;
+}
+.popup-link:hover { text-decoration: underline; }

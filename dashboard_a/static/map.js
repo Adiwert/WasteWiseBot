@@ -1,5 +1,4 @@
-// Live map: shows each landmark as a pin with its open case count.
-// Asks the server for new data every few seconds (this is called "polling").
+
 
 // ---- Settings -------------------------------------------------------------
 const DATA_URL = "/dashboard/api/map-data";
@@ -37,13 +36,52 @@ function pinColour(landmark) {
     return COLOURS.clear;
 }
 
-// Text shown when you click a pin.
+const CASE_LIST_URL = "/dashboard/cases";
+
+const OWNER_NAMES = {
+    "JMB/MC": "JMB/MC (strata)",
+    "MBPJ": "MBPJ (council)",
+};
+
+function timeAgo(isoText) {
+    if (!isoText) return "no reports yet";
+    const minutes = Math.floor((Date.now() - new Date(isoText).getTime()) / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return minutes + " min ago";
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + (hours === 1 ? " hour ago" : " hours ago");
+    const days = Math.floor(hours / 24);
+    return days + (days === 1 ? " day ago" : " days ago");
+}
+
 function popupText(landmark) {
-    let text = "<b>" + landmark.number + ". " + escapeHtml(landmark.name) + "</b><br>"
-        + "Open cases: " + landmark.open_cases + "<br>"
-        + "Area owner: " + escapeHtml(landmark.owner);
-    if (landmark.hotspot) text += "<br><b style='color:" + COLOURS.hotspot + "'>HOTSPOT</b>";
-    return text;
+    const counts = landmark.status_counts;
+    const owner = OWNER_NAMES[landmark.owner] || landmark.owner;
+
+    let highestRisk = "not scored yet";
+    if (landmark.highest_risk !== null) {
+        highestRisk = landmark.highest_risk;
+        if (landmark.highest_risk_tag) highestRisk += " (" + escapeHtml(landmark.highest_risk_tag) + ")";
+    }
+
+    let title = "<b>" + landmark.number + ". " + escapeHtml(landmark.name) + "</b>";
+    if (landmark.hotspot) title += " <span class='hotspot-tag'>🔴 HOTSPOT</span>";
+
+    return "<div class='popup'>"
+        + "<div class='popup-title'>" + title + "</div>"
+        + "<div>Area owner: " + escapeHtml(owner) + "</div>"
+        + "<hr>"
+        + "<div><b>Open cases: " + landmark.open_cases + "</b></div>"
+        + "<div class='small'>New: " + counts.New + " · Assigned: " + counts.Assigned
+        + " · Escalated: " + counts.Escalated + " · Returned: " + counts.Returned + "</div>"
+        + "<hr>"
+        + "<div>Highest risk: " + highestRisk + "</div>"
+        + "<div>Most reported: " + escapeHtml(landmark.most_reported || "not tagged yet") + "</div>"
+        + "<div>Last report: " + timeAgo(landmark.last_report) + "</div>"
+        + "<hr>"
+        + "<div>Fixed in last 30 days: " + landmark.fixed_last_30_days + "</div>"
+        + "<a class='popup-link' href='" + CASE_LIST_URL + "?landmark=" + landmark.id + "'>See cases here →</a>"
+        + "</div>";
 }
 
 // Stops names with < or & from breaking the popup HTML.
