@@ -1,0 +1,27 @@
+filename,true_label,also_acceptable,notes
+IMG_4122.HEIC,not_rubbish,,Building front; car plates visible
+IMG_4123.HEIC,not_rubbish,,Ground-floor walkway
+IMG_4124.HEIC,illegal_dumping,not_rubbish,Small heap of bags and palm leaves in the field; no bin nearby
+IMG_4125.HEIC,littering,,Scattered rubbish near bench
+IMG_4126.HEIC,littering,not_rubbish,Bins closed and not full; scraps scattered on the ground in front
+IMG_4127.HEIC,littering,not_rubbish,Same bin area as IMG_4126; pink bag and scraps on the ground; bins not overflowing
+IMG_4128.HEIC,illegal_dumping,bulky_waste,Wood pile and burnt rubbish beside the drain fence
+IMG_4130.HEIC,not_rubbish,,Single bin; bag inside but not full
+IMG_4136.HEIC,bulky_waste,overflowing_bin;illegal_dumping,Cabinet and boards dumped beside spilled bins (same spot as IMG_7988); people visible
+IMG_4137.HEIC,not_rubbish,,Corridor
+IMG_4138.HEIC,not_rubbish,,Corridor
+IMG_4139.HEIC,not_rubbish,,Stairwell
+IMG_4140.HEIC,not_rubbish,,View from above
+IMG_4141.HEIC,not_rubbish,,Corridors from above
+IMG_7978.HEIC,not_rubbish,,Car park; plates may be visible
+IMG_7979.HEIC,drain_blockage,not_rubbish,Monsoon drain still flowing; small debris on the drain floor
+IMG_7980.HEIC,illegal_dumping,,Heap of plastic rubbish on a slope
+IMG_7981.HEIC,littering,,Field with scattered litter
+IMG_7982.HEIC,not_rubbish,,Bin area from a distance
+IMG_7983.HEIC,littering,,Scattered litter under a tree
+IMG_7984.HEIC,illegal_dumping,overflowing_bin,Pile of rubbish bags on the grass verge
+IMG_7985.HEIC,littering,,Bottle and cup at the playground
+IMG_7986.HEIC,littering,,Litter in the plants
+IMG_7987.HEIC,not_rubbish,,Corridor with motorbikes
+IMG_7988.HEIC,bulky_waste,overflowing_bin,Furniture and rubbish dumped around a bin; arm visible
+IMG_7989.HEIC,not_rubbish,,Building corridors
