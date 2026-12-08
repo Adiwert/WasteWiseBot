@@ -3,7 +3,9 @@
 #     from dashboard_a.routes import router as dashboard_a_router
 #     app.include_router(dashboard_a_router)
 
+import json
 import os
+import threading
 import uuid
 from datetime import datetime, timedelta
 from html import escape
@@ -171,3 +173,86 @@ def map_data():
     all_cases = data.get_cases()
     hotspot_ids = data.get_hotspot_landmark_ids()
     return [landmark_summary(landmark, all_cases, hotspot_ids) for landmark in data.get_landmarks()]
+
+
+# ---- assisted report form ----
+# for a jmb/mc member or block rep reporting on behalf of a resident without a smartphone.
+# saves the report the same way the bot does, so the map and dashboard b pick it up
+
+BOT_DIR = os.path.join(os.path.dirname(BASE_DIR), "bot_whatsapp")
+BOT_REPORT_DIR = os.path.join(BOT_DIR, "reports")
+BOT_PHOTO_DIR = os.path.join(BOT_DIR, "photos")
+NO_PHOTO_FILE = "assisted_no_photo.svg"
+
+# dashboard b always shows a photo, so reports without one get this little picture instead
+NO_PHOTO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400">
+<rect width="800" height="400" fill="#e8eaed"/>
+<text x="400" y="190" font-family="Arial" font-size="34" fill="#5f6368" text-anchor="middle">No photo</text>
+<text x="400" y="240" font-family="Arial" font-size="22" fill="#80868b" text-anchor="middle">reported for a resident</text>
+</svg>"""
+
+
+@router.get("/dashboard/assisted-report")
+def assisted_report_page():
+    return FileResponse(os.path.join(STATIC_DIR, "assisted_report.html"))
+
+
+@router.post("/dashboard/api/assisted-report")
+async def assisted_report(
+    landmark_id: int = Form(0),
+    description: str = Form(""),
+    photo: UploadFile | None = File(None),
+):
+    landmark = next((l for l in data.get_landmarks() if l["id"] == landmark_id), None)
+    if landmark is None:
+        raise HTTPException(status_code=400, detail="Please select a location.")
+
+    description = description.strip()
+    if not description:
+        raise HTTPException(status_code=400, detail="Please enter a description.")
+    if len(description) > 500:
+        raise HTTPException(status_code=400, detail="Description must be under 500 characters.")
+
+    os.makedirs(BOT_REPORT_DIR, exist_ok=True)
+    os.makedirs(BOT_PHOTO_DIR, exist_ok=True)
+
+    report_id = "WW-" + uuid.uuid4().hex[:12].upper()
+    photo_data = None
+
+    if photo is not None and photo.filename:
+        extension = ALLOWED_TYPES.get(photo.content_type)
+        if extension is None:
+            raise HTTPException(status_code=400, detail="Only JPG, PNG or WEBP photos are allowed.")
+        photo_data = await photo.read()
+        if len(photo_data) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Photo too large. Maximum size is 5 MB.")
+        photo_name = report_id + extension
+        with open(os.path.join(BOT_PHOTO_DIR, photo_name), "wb") as f:
+            f.write(photo_data)
+    else:
+        photo_name = NO_PHOTO_FILE
+        no_photo_path = os.path.join(BOT_PHOTO_DIR, NO_PHOTO_FILE)
+        if not os.path.isfile(no_photo_path):
+            with open(no_photo_path, "w", encoding="utf-8") as f:
+                f.write(NO_PHOTO_SVG)
+
+    report = {
+        "report_id": report_id,
+        "location": landmark["name"],
+        "photo": photo_name,
+        "status": "New",
+        "date": datetime.now().astimezone().isoformat(),
+        "source": "assisted",
+        "description": description,
+    }
+    report_path = os.path.join(BOT_REPORT_DIR, report_id + ".json")
+    with open(report_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=4)
+
+    # same gemini step the bot uses, so assisted reports get tagged too
+    if photo_data:
+        from pathlib import Path
+        from bot_whatsapp.main import tag_report
+        threading.Thread(target=tag_report, args=(Path(report_path), photo_data), daemon=True).start()
+
+    return {"report_id": report_id, "location": landmark["name"], "has_photo": photo_data is not None}

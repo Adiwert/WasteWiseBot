@@ -14,7 +14,6 @@ const COLOURS = {
 // Start roughly over Desa Mentari; we zoom to fit the pins after the first load.
 const map = L.map("map").setView([3.0796, 101.6175], 17);
 
-// The map pictures ("tiles") come from OpenStreetMap - this part needs internet.
 // The attribution line is required by OpenStreetMap's rules.
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
@@ -165,7 +164,7 @@ function drawPins(landmarks) {
     }
 }
 
-// ---- Ask the server for new data ------------------------------------------
+// ---- Ask the server for new data 
 
 async function refresh() {
     try {

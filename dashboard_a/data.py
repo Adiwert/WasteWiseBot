@@ -58,7 +58,7 @@ def report_to_case(report):
     return {
         "id": report.get("report_id"),
         "created_at": report.get("date"),
-        "source": "whatsapp",
+        "source": report.get("source", "whatsapp"),
         "reporter_hash": None,
         "landmark_id": landmark_id_for(report.get("location")),
         "photo_path": report.get("photo"),
