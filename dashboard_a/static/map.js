@@ -36,7 +36,21 @@ function pinColour(landmark) {
     return COLOURS.clear;
 }
 
-const CASE_LIST_URL = "/dashboard/cases";
+// we use dashboard b's list instead of building our own
+const CASE_LIST_URL = "/dashboard-b/cases";
+const CASE_PAGE_URL = "/dashboard-b/cases/";
+
+function caseLinks(landmark) {
+    let html = "";
+    for (const c of landmark.open_case_list) {
+        html += "<div class='case-row'><a href='" + CASE_PAGE_URL + encodeURIComponent(c.id) + "'>"
+            + escapeHtml(String(c.id)) + "</a> · " + escapeHtml(c.status) + " · " + timeAgo(c.created_at) + "</div>";
+    }
+    if (landmark.open_cases > landmark.open_case_list.length) {
+        html += "<div class='small'>+ " + (landmark.open_cases - landmark.open_case_list.length) + " more</div>";
+    }
+    return html;
+}
 
 const TAG_NAMES = {
     drain_blockage: "Drain blockage",
@@ -88,13 +102,14 @@ function popupText(landmark) {
         + "<div><b>Open cases: " + landmark.open_cases + "</b></div>"
         + "<div class='small'>New: " + counts.New + " · Assigned: " + counts.Assigned
         + " · Escalated: " + counts.Escalated + " · Returned: " + counts.Returned + "</div>"
+        + caseLinks(landmark)
         + "<hr>"
         + "<div>Highest risk: " + highestRisk + "</div>"
         + "<div>Most reported: " + escapeHtml(landmark.most_reported ? tagName(landmark.most_reported) : "not tagged yet") + "</div>"
         + "<div>Last report: " + timeAgo(landmark.last_report) + "</div>"
         + "<hr>"
         + "<div>Fixed in last 30 days: " + landmark.fixed_last_30_days + "</div>"
-        + "<a class='popup-link' href='" + CASE_LIST_URL + "?landmark=" + landmark.id + "'>See cases here →</a>"
+        + "<a class='popup-link' href='" + CASE_LIST_URL + "'>See cases from every place →</a>"
         + "</div>";
 }
 
@@ -106,6 +121,17 @@ function escapeHtml(text) {
 }
 
 // ---- Draw or update the pins ----------------------------------------------
+
+// the little "1 = Block A" key in the corner, so the pin numbers make sense
+function fillPlaceList(landmarks) {
+    const list = document.getElementById("place-list");
+    list.innerHTML = "";
+    for (const landmark of landmarks) {
+        const row = document.createElement("div");
+        row.innerHTML = "<span class='place-num'>" + landmark.number + "</span> " + escapeHtml(landmark.name);
+        list.appendChild(row);
+    }
+}
 
 function drawPins(landmarks) {
     for (const landmark of landmarks) {
@@ -135,6 +161,7 @@ function drawPins(landmarks) {
         const bounds = L.latLngBounds(landmarks.map(l => [l.lat, l.lng]));
         map.fitBounds(bounds, { padding: [40, 40] });
         firstLoad = false;
+        fillPlaceList(landmarks);
     }
 }
 

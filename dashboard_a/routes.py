@@ -156,7 +156,14 @@ def landmark_summary(landmark, all_cases, hotspot_ids):
         "most_reported": most_reported,
         "last_report": last_report,
         "fixed_last_30_days": fixed_last_30_days,
+        "open_case_list": newest_open_cases(open_cases),
     }
+
+
+def newest_open_cases(open_cases, how_many=5):
+    # just the newest few, so the popup doesn't get huge
+    newest = sorted(open_cases, key=lambda c: c["created_at"] or "", reverse=True)[:how_many]
+    return [{"id": c["id"], "status": c["status"], "created_at": c["created_at"]} for c in newest]
 
 
 @router.get("/dashboard/api/map-data")

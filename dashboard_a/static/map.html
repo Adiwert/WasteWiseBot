@@ -6,12 +6,20 @@
     <title>WasteWise - Live map</title>
     <!-- Leaflet 1.9.4 (BSD 2-Clause licence), saved in our own folder -->
     <link rel="stylesheet" href="/dashboard-a/static/leaflet/leaflet.css">
-    <link rel="stylesheet" href="/dashboard-a/static/map.css?v=4">
+    <link rel="stylesheet" href="/dashboard-a/static/map.css?v=7">
 </head>
 <body>
+    <!-- same menu as dashboard b, so you can hop between pages -->
     <header class="top-bar">
-        <h1>WasteWise Desa Mentari - Live map</h1>
-        <div id="status" class="status">Loading...</div>
+        <h1>WasteWise Desa Mentari</h1>
+        <div class="right">
+            <span id="status" class="status">Loading...</span>
+            <nav>
+                <a class="active" href="/dashboard/map">Live map</a>
+                <a href="/dashboard-b/cases">Cases</a>
+                <a href="/dashboard-b/reports/monthly">Monthly report</a>
+            </nav>
+        </div>
     </header>
 
     <!-- Leaflet draws the map inside this div -->
@@ -22,9 +30,11 @@
         <div><span class="dot hotspot"></span> Hotspot</div>
         <div><span class="dot open"></span> Has open cases</div>
         <div><span class="dot clear"></span> No open cases</div>
+        <div class="legend-title">Places (number on the pin)</div>
+        <div id="place-list"></div>
     </div>
 
     <script src="/dashboard-a/static/leaflet/leaflet.js"></script>
-    <script src="/dashboard-a/static/map.js?v=4"></script>
+    <script src="/dashboard-a/static/map.js?v=7"></script>
 </body>
 </html>
