@@ -50,8 +50,8 @@ def landmark_id_for(location_name):
 
 
 def report_to_case(report):
-    # the bot only saves a few things, so the rest stays empty until the ai is plugged in.
-    # dashboard b saves a fixed tag like "Illegal dumping", we turn it into "illegal_dumping"
+    # the ai fields show up a few seconds after the report is saved, so they may be missing.
+    # waste_type is what dashboard b shows (and lets the jmb fix), e.g. "Illegal dumping"
     tag = report.get("waste_type")
     if tag:
         tag = tag.lower().replace(" ", "_")
@@ -62,14 +62,14 @@ def report_to_case(report):
         "reporter_hash": None,
         "landmark_id": landmark_id_for(report.get("location")),
         "photo_path": report.get("photo"),
-        "ai_tag": None,
-        "ai_confidence": None,
-        "needs_review": False,
-        "size": None,
-        "standing_water": None,
+        "ai_tag": report.get("ai_tag"),
+        "ai_confidence": report.get("ai_confidence"),
+        "needs_review": report.get("needs_review", False),
+        "size": report.get("size"),
+        "standing_water": report.get("standing_water"),
         "final_tag": tag,
-        "risk_score": None,
-        "risk_level": None,
+        "risk_score": report.get("risk_score"),
+        "risk_level": report.get("risk_level"),
         "status": report.get("status", "New"),
         "duplicate_of": None,
         "resolved_at": report.get("closed_at"),
