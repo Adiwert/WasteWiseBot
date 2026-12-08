@@ -4,6 +4,7 @@ from pathlib import Path
 from datetime import datetime
 from uuid import uuid4
 import json
+import threading
 
 app = FastAPI(title="WasteWise Desa Mentari")
 
@@ -27,6 +28,29 @@ REPORT_DIR.mkdir(exist_ok=True)
 
 # Store each user's conversation progress
 sessions = {}
+
+
+# added by dashboard a to plug in gemini.
+# runs in the background after the reply is sent, then adds the ai's answer to the saved report
+def tag_report(report_path, photo_data):
+    from ai_evaluation.tagger import tag_image_bytes
+    from ai_evaluation.risk import risk_score, NICE_NAMES
+
+    tag = tag_image_bytes(photo_data)
+    risk = risk_score(tag)
+
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["ai_tag"] = tag["label"]
+    report["ai_confidence"] = tag["confidence"]
+    report["ai_reason"] = tag["reason"]
+    report["needs_review"] = tag["needs_review"]
+    report["size"] = tag["size"]
+    report["standing_water"] = tag["standing_water"]
+    report["risk_score"] = risk["score"]
+    report["risk_level"] = risk["level"]
+    if tag["label"] in NICE_NAMES:
+        report["waste_type"] = NICE_NAMES[tag["label"]]
+    report_path.write_text(json.dumps(report, indent=4), encoding="utf-8")
 
 
 @app.get("/")
@@ -178,6 +202,11 @@ def chat(
                 json.dumps(report, indent=4),
                 encoding="utf-8"
             )
+
+            # added by dashboard a: let gemini tag it without making the resident wait
+            threading.Thread(
+                target=tag_report, args=(report_path, session["photo_data"]), daemon=True
+            ).start()
 
             sessions.pop(user_id, None)
 
