@@ -11,7 +11,8 @@ body { margin: 0; font-family: Arial, sans-serif; background: #f0f2f5; color: #2
     flex-wrap: wrap;
     gap: 8px;
 }
-.top-bar h1 { margin: 0; font-size: 20px; }
+.top-bar h1 { margin: 0; font-size: 20px; white-space: nowrap; }
+.top-bar nav { white-space: nowrap; }
 .top-bar nav a { color: white; opacity: 0.85; margin-left: 18px; font-size: 14px; text-decoration: none; }
 .top-bar nav a.active { opacity: 1; font-weight: bold; border-bottom: 2px solid white; padding-bottom: 3px; }
 .top-bar nav a:hover { opacity: 1; }

@@ -174,7 +174,7 @@ async function refresh() {
         drawPins(landmarks);
 
         const totalOpen = landmarks.reduce((sum, l) => sum + l.open_cases, 0);
-        statusText.textContent = totalOpen + " open cases · updated " + new Date().toLocaleTimeString();
+        statusText.textContent = totalOpen + " open cases · updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         statusText.classList.remove("error");
     } catch (error) {
         // Keep showing the old pins, just warn that the update failed.
