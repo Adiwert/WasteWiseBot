@@ -6,6 +6,11 @@ from uuid import uuid4
 import json
 import threading
 
+from bot_whatsapp.messages import (
+    CANCEL_WORDS, GREETING_WORDS, LANGUAGE_CODES, LANGUAGE_MENU, LANGUAGE_WORDS,
+    MESSAGES, NO_WORDS, YES_WORDS,
+)
+
 app = FastAPI(title="WasteWise Desa Mentari")
 
 # Temporary landmarks for testing
@@ -28,6 +33,14 @@ REPORT_DIR.mkdir(exist_ok=True)
 
 # Store each user's conversation progress
 sessions = {}
+
+# each number's chosen language ("en", "ms" or "zh"), kept even after a report is done
+languages = {}
+
+
+def text(user_id, key, **values):
+    language = languages.get(user_id, "en")
+    return MESSAGES[key][language].format(**values)
 
 
 # added by dashboard a to plug in gemini.
@@ -71,6 +84,18 @@ def chat(
 
     message = message.strip().lower()
 
+    # ask for a language once per number, then remember it
+    if user_id not in languages:
+        if message in LANGUAGE_CODES:
+            languages[user_id] = LANGUAGE_CODES[message]
+            return {"reply": text(user_id, "welcome")}
+        return {"reply": LANGUAGE_MENU}
+
+    if message in LANGUAGE_WORDS:
+        languages.pop(user_id, None)
+        sessions.pop(user_id, None)
+        return {"reply": LANGUAGE_MENU}
+
     # Create a new conversation
     if user_id not in sessions:
         sessions[user_id] = {
@@ -80,12 +105,9 @@ def chat(
     session = sessions[user_id]
 
     # Cancel a report
-    if message == "cancel":
+    if message in CANCEL_WORDS:
         sessions.pop(user_id, None)
-
-        return {
-            "reply": "Report cancelled. Send a photo to start again."
-        }
+        return {"reply": text(user_id, "cancelled")}
 
     # STAGE 1: Receive a waste photo
     if session["stage"] == "waiting_photo":
@@ -97,18 +119,14 @@ def chat(
             )
 
             if len(photo_data) > 5 * 1024 * 1024:
-                return {
-                    "reply": "Photo too large. Maximum size is 5 MB."
-                }
+                return {"reply": text(user_id, "photo_too_large")}
 
             if photo_data.startswith(b"\xff\xd8\xff"):
                 extension = ".jpg"
             elif photo_data.startswith(b"\x89PNG\r\n\x1a\n"):
                 extension = ".png"
             else:
-                return {
-                    "reply": "Please upload a JPG or PNG photograph."
-                }
+                return {"reply": text(user_id, "wrong_photo_type")}
 
             session["photo_data"] = photo_data
             session["extension"] = extension
@@ -119,60 +137,32 @@ def chat(
                 for number, name in LANDMARKS.items()
             )
 
-            return {
-                "reply": (
-                    "Photo received!\n"
-                    "Please select the nearest landmark:\n\n"
-                    + locations
-                    + "\n\nReply with the location number."
-                )
-            }
+            return {"reply": text(user_id, "photo_received", locations=locations)}
 
-        if message in ["hi", "hello", "start"]:
-            return {
-                "reply": (
-                    "Welcome to WasteWise Desa Mentari!\n"
-                    "Please send a photo of the waste problem."
-                )
-            }
+        if message in GREETING_WORDS:
+            return {"reply": text(user_id, "welcome")}
 
-        return {
-            "reply": (
-                "I can only take rubbish reports. "
-                "Send a photo to start."
-            )
-        }
+        return {"reply": text(user_id, "off_topic")}
 
     # STAGE 2: Select a landmark
     if session["stage"] == "waiting_location":
 
         if message not in LANDMARKS:
-            return {
-                "reply": "Invalid location. Please select a number from 1 to 6."
-            }
+            return {"reply": text(user_id, "invalid_location", last=len(LANDMARKS))}
 
         session["location"] = LANDMARKS[message]
         session["stage"] = "waiting_confirmation"
 
-        return {
-            "reply": (
-                "Please confirm your report.\n\n"
-                f"Location: {session['location']}\n\n"
-                "Reply YES to submit or NO to cancel."
-            )
-        }
+        return {"reply": text(user_id, "confirm", location=session["location"])}
 
     # STAGE 3: Confirm the report
     if session["stage"] == "waiting_confirmation":
 
-        if message == "no":
+        if message in NO_WORDS:
             sessions.pop(user_id, None)
+            return {"reply": text(user_id, "cancelled_at_confirm")}
 
-            return {
-                "reply": "Report cancelled. Send another photo to start again."
-            }
-
-        if message == "yes":
+        if message in YES_WORDS:
 
             report_id = "WW-" + uuid4().hex[:12].upper()
 
@@ -191,7 +181,8 @@ def chat(
                 "location": session["location"],
                 "photo": photo_name,
                 "status": "New",
-                "date": datetime.now().astimezone().isoformat()
+                "date": datetime.now().astimezone().isoformat(),
+                "language": languages.get(user_id, "en")
             }
 
             report_path = REPORT_DIR / (
@@ -211,19 +202,11 @@ def chat(
             sessions.pop(user_id, None)
 
             return {
-                "reply": (
-                    "Report submitted successfully!\n\n"
-                    f"Report ID: {report_id}\n"
-                    f"Location: {report['location']}\n"
-                    "Status: New\n\n"
-                    "Thank you for keeping Desa Mentari clean!"
-                ),
+                "reply": text(user_id, "submitted", report_id=report_id, location=report["location"]),
                 "report": report
             }
 
-        return {
-            "reply": "Please reply YES to confirm or NO to cancel."
-        }
+        return {"reply": text(user_id, "ask_yes_no")}
 
 
 # View all submitted reports for local testing
