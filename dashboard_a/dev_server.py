@@ -1,17 +1,17 @@
-"""
-Dev server for Dashboard A ONLY - for testing before the main app exists.
-The real app belongs to the tech lead; they just include our router (see routes.py).
+# runs everything on one port until the tech lead's main app is ready:
+# the whatsapp bot, dashboard b and our pages
+#
+# start it from the WasteWiseBot folder:
+#     dashboard_a/.venv/bin/uvicorn dashboard_a.dev_server:app --reload --port 8001
+#
+# then open:
+#     http://localhost:8001/dev/fake-whatsapp
+#     http://localhost:8001/dashboard/map
+#     http://localhost:8001/dashboard-b/cases
 
-Run from the main WasteWiseBot folder (not inside dashboard_a):
-    dashboard_a/.venv/bin/uvicorn dashboard_a.dev_server:app --reload --port 8001
-Then open:
-    http://localhost:8001/dev/fake-whatsapp
-    http://localhost:8001/dashboard/map
-"""
+from bot_whatsapp.main import app
+from dashboard_a.routes import router as dashboard_a_router
+from dashboard_b.routes import router as dashboard_b_router
 
-from fastapi import FastAPI
-
-from dashboard_a.routes import router
-
-app = FastAPI()
-app.include_router(router)
+app.include_router(dashboard_b_router)
+app.include_router(dashboard_a_router)

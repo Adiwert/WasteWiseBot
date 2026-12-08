@@ -38,6 +38,19 @@ function pinColour(landmark) {
 
 const CASE_LIST_URL = "/dashboard/cases";
 
+const TAG_NAMES = {
+    drain_blockage: "Drain blockage",
+    illegal_dumping: "Illegal dumping",
+    bulky_waste: "Bulky waste",
+    overflowing_bin: "Overflowing bin",
+    littering: "Littering",
+    not_rubbish: "Not rubbish",
+};
+
+function tagName(tag) {
+    return TAG_NAMES[tag] || tag;
+}
+
 const OWNER_NAMES = {
     "JMB/MC": "JMB/MC (strata)",
     "MBPJ": "MBPJ (council)",
@@ -60,8 +73,9 @@ function popupText(landmark) {
 
     let highestRisk = "not scored yet";
     if (landmark.highest_risk !== null) {
-        highestRisk = landmark.highest_risk;
-        if (landmark.highest_risk_tag) highestRisk += " (" + escapeHtml(landmark.highest_risk_tag) + ")";
+        highestRisk = landmark.highest_risk + "/100";
+        if (landmark.highest_risk_level) highestRisk += " " + escapeHtml(landmark.highest_risk_level);
+        if (landmark.highest_risk_tag) highestRisk += " (" + escapeHtml(tagName(landmark.highest_risk_tag)) + ")";
     }
 
     let title = "<b>" + landmark.number + ". " + escapeHtml(landmark.name) + "</b>";
@@ -76,7 +90,7 @@ function popupText(landmark) {
         + " · Escalated: " + counts.Escalated + " · Returned: " + counts.Returned + "</div>"
         + "<hr>"
         + "<div>Highest risk: " + highestRisk + "</div>"
-        + "<div>Most reported: " + escapeHtml(landmark.most_reported || "not tagged yet") + "</div>"
+        + "<div>Most reported: " + escapeHtml(landmark.most_reported ? tagName(landmark.most_reported) : "not tagged yet") + "</div>"
         + "<div>Last report: " + timeAgo(landmark.last_report) + "</div>"
         + "<hr>"
         + "<div>Fixed in last 30 days: " + landmark.fixed_last_30_days + "</div>"
