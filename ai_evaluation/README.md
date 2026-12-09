@@ -96,7 +96,7 @@ What the schema needs from the tech lead:
 - On each landmark: `near_drain` (yes/no). The research lead fills this in when confirming the landmark list.
 - If the column names differ, change only `CASE_KEYS` in `recurrence.py`.
 
-The points in `risk.py` are **placeholders**. Replace them with values backed by the literature review, and write the source next to each one. Then run `py test_rules.py` again.
+The points in `risk.py` are set. Each line has a blank `[source: ]` for the literature lead (Artyom) to fill in. After changing any points, run `py test_rules.py` again.
 
 The dashboard can show `reasons` so the JMB/MC sees why a case ranks high.
 

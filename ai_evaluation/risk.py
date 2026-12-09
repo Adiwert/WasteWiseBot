@@ -11,9 +11,10 @@ What raises the score:
     4. Landmark next to a drain (from the landmark list)
     5. Recurrence             (recent reports here, and whether it came back after cleanup)
 
-!! The point values below are PLACEHOLDERS so the system works now.
-!! Replace them with values backed by the literature review (Artyom),
-!! and write the source next to each one. Nothing else needs to change.
+How the points were set:
+    The numbers are set by the AI and evaluation lead (Darvesh).
+    Research fills in the source for each one ([source: ]).
+    After changing any points, run test_rules.py again.
 
 Use it like this:
     from risk import risk_score
@@ -24,29 +25,30 @@ After the JMB/MC corrects a label on the dashboard, call risk_score again
 with the corrected label.
 """
 
-# ---- Points (PLACEHOLDERS) -----------------------
+
 
 TYPE_POINTS = {
-    "drain_blockage": 35,   # blocked drains hold stagnant water and cause flash floods  [source: TODO]
-    "illegal_dumping": 25,  # heaps hold rainwater in containers and shelter rats        [source: TODO]
-    "bulky_waste": 25,      # sofas, mattresses and tyres trap water and shelter rats     [source: TODO]
-    "overflowing_bin": 20,  # attracts rats and flies                                     [source: TODO]
-    "littering": 10,        # small items; some can still hold water                     [source: TODO]
+    "drain_blockage": 35,   # blocked drains hold stagnant water and cause flash floods  [source: ]
+    "illegal_dumping": 25,  # heaps hold rainwater in containers and shelter rats        [source: ]
+    "bulky_waste": 25,      # sofas, mattresses and tyres trap water and shelter rats     [source: ]
+    "overflowing_bin": 20,  # attracts rats and flies                                     [source: ]
+    "littering": 10,        # small items; some can still hold water                     [source: ]
     "not_rubbish": 0,
 }
 
-SIZE_POINTS = {"none": 0, "small": 0, "medium": 8, "large": 15}
+SIZE_POINTS = {"none": 0, "small": 0, "medium": 8, "large": 15}  # [source: ]
 
-STANDING_WATER_POINTS = 15  # visible standing water = likely mosquito breeding site    [source: TODO]
-NEAR_DRAIN_POINTS = 15      # rubbish near a drain can be washed in and block it         [source: TODO]
+STANDING_WATER_POINTS = 15  # visible standing water = likely mosquito breeding site    [source: ]
+NEAR_DRAIN_POINTS = 15      # rubbish near a drain can be washed in and block it         [source: ]
 
-RETURNED_POINTS = 10        # came back within 14 days of cleanup
-RECENT_REPORT_POINTS = [    # (minimum reports in the last 30 days, points); first match wins
+RETURNED_POINTS = 10        # came back within 14 days of cleanup                        [source: ]
+RECENT_REPORT_POINTS = [    # (minimum reports in the last 30 days, points); first match  [source: ]
     (3, 10),
     (1, 5),
 ]
 
 LEVELS = [(60, "High"), (30, "Medium"), (0, "Low")]  # score at or above -> level
+
 
 # -----------------------------------------------------------------------------
 
