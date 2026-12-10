@@ -1,0 +1,106 @@
+/* Simple WhatsApp-like look. No external fonts or images, so it works offline. */
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #d1d7db;
+    display: flex;
+    justify-content: center;
+}
+
+.phone {
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #efeae2;
+}
+
+.top-bar {
+    background: #008069;
+    color: white;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.bot-name { font-weight: bold; font-size: 17px; }
+.subtitle { font-size: 12px; opacity: 0.8; }
+.sender { font-size: 12px; }
+.sender select { display: block; margin-top: 2px; }
+
+/* The scrolling chat area */
+.chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bubble {
+    max-width: 80%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 15px;
+    line-height: 1.35;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+    white-space: pre-wrap;  /* keep line breaks from the bot's text */
+    word-wrap: break-word;
+}
+.bubble.me { align-self: flex-end; background: #d9fdd3; }
+.bubble.bot { align-self: flex-start; background: white; }
+.bubble.error { align-self: center; background: #ffe0e0; color: #a00; font-size: 13px; }
+.bubble img { display: block; max-width: 220px; border-radius: 6px; margin-bottom: 4px; }
+.time { display: block; text-align: right; font-size: 11px; color: #667781; margin-top: 2px; }
+
+/* Photo preview above the input bar */
+.preview {
+    position: relative;
+    padding: 8px 12px;
+    background: #f0f2f5;
+}
+.preview img { max-height: 120px; border-radius: 6px; }
+.preview button {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    border: none;
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+}
+
+.input-bar {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    background: #f0f2f5;
+    align-items: center;
+}
+.attach { font-size: 22px; cursor: pointer; }
+.input-bar input[type="text"] {
+    flex: 1;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 20px;
+    font-size: 15px;
+}
+.input-bar button {
+    background: #008069;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    font-size: 18px;
+    cursor: pointer;
+}
+.input-bar button:disabled { opacity: 0.5; cursor: default; }

@@ -196,7 +196,7 @@ def layout(title, active, body):
 <title>{escape(title)} - WasteWise</title><style>{PAGE_STYLE}</style></head><body>
 <header class="top-bar">
   <h1>WasteWise Desa Mentari</h1>
-  <nav>{link("/dashboard/map", "Live map", "map")}{link("/dashboard-b/cases", "Cases", "cases")}{link("/dashboard-b/reports/monthly", "Monthly report", "report")}</nav>
+  <nav>{link("/dashboard/map", "Live map", "map")}{link("/dashboard-b/cases", "Cases", "cases")}{link("/dashboard/assisted-report", "Assisted Report", "assisted")}{link("/dashboard-b/reports/monthly", "Monthly report", "report")}</nav>
 </header>
 <main class="page">{body}</main></body></html>"""
 

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WasteWise - Assisted Report</title>
+    <link rel="stylesheet" href="/dashboard-a/static/assisted_report.css?v=2">
+</head>
+<body>
+    <header class="top-bar">
+        <h1>WasteWise Desa Mentari</h1>
+        <nav>
+            <a href="/dashboard/map">Live map</a>
+            <a href="/dashboard-b/cases">Cases</a>
+            <a class="active" href="/dashboard/assisted-report">Assisted Report</a>
+            <a href="/dashboard-b/reports/monthly">Monthly report</a>
+        </nav>
+    </header>
+
+    <main class="page">
+        <div class="card">
+            <h2>Assisted Report</h2>
+            <p class="hint">Log a rubbish report on behalf of a resident without a smartphone. Do not record personal details such as names or phone numbers.</p>
+
+            <form id="report-form">
+                <label for="landmark">Location</label>
+                <select id="landmark" name="landmark_id" required>
+                    <option value="">Loading locations...</option>
+                </select>
+
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4" maxlength="500" required
+                          placeholder="e.g. Pile of rubbish bags next to the playground slide"></textarea>
+
+                <label for="photo">Photo <span class="optional">(optional)</span></label>
+                <input id="photo" type="file" accept="image/*">
+                <img id="preview" alt="" hidden>
+
+                <button id="submit" type="submit">Submit Report</button>
+            </form>
+
+            <div id="result" hidden></div>
+        </div>
+    </main>
+
+    <script src="/dashboard-a/static/assisted_report.js?v=2"></script>
+</body>
+</html>

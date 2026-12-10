@@ -1,0 +1,55 @@
+body { margin: 0; font-family: Arial, sans-serif; background: #f0f2f5; color: #202124; }
+
+/* same top bar as the map and dashboard b */
+.top-bar {
+    background: #008069;
+    color: white;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.top-bar h1 { margin: 0; font-size: 20px; white-space: nowrap; }
+.top-bar nav { white-space: nowrap; }
+.top-bar nav a { color: white; opacity: 0.85; margin-left: 18px; font-size: 14px; text-decoration: none; }
+.top-bar nav a.active { opacity: 1; font-weight: bold; border-bottom: 2px solid white; padding-bottom: 3px; }
+.top-bar nav a:hover { opacity: 1; }
+
+.page { max-width: 600px; margin: 24px auto; padding: 0 16px; }
+.card { background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); padding: 24px; }
+h2 { margin: 0 0 4px; font-size: 20px; }
+.hint { margin: 0 0 16px; color: #5f6368; font-size: 13px; }
+
+label { display: block; margin: 16px 0 6px; font-size: 14px; font-weight: bold; color: #3c4043; }
+.optional { font-weight: normal; color: #80868b; }
+select, textarea, input[type="file"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+}
+#preview { display: block; max-width: 100%; max-height: 220px; margin-top: 10px; border-radius: 8px; }
+
+button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #008069;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+
+#result { margin-top: 16px; padding: 14px; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+#result.ok { background: #e6f4ea; color: #137333; }
+#result.bad { background: #fce8e6; color: #c5221f; }
+#result a { color: #008069; font-weight: bold; }

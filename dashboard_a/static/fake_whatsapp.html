@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WasteWise </title>
+    <link rel="stylesheet" href="/dashboard-a/static/fake_whatsapp.css?v=2">
+</head>
+<body>
+    <div class="phone">
+        <header class="top-bar">
+            <div>
+                <div class="bot-name">WasteWise Bot</div>
+                <div class="subtitle">WhatsApp</div>
+            </div>
+            <label class="sender">
+                From
+                <select id="sender">
+                    <option value="whatsapp:+60100000001">+60 10-000 0001</option>
+                    <option value="whatsapp:+60100000002">+60 10-000 0002</option>
+                    <option value="whatsapp:+60100000003">+60 10-000 0003</option>
+                </select>
+            </label>
+        </header>
+
+        <main id="chat" class="chat"></main>
+
+        <!-- Shows the chosen photo before sending -->
+        <div id="preview" class="preview" hidden>
+            <img id="preview-img" alt="Photo to send">
+            <button id="remove-photo" type="button" title="Remove photo">✕</button>
+        </div>
+
+        <form id="send-form" class="input-bar">
+            <!-- The real file input is hidden; the 📎 label opens it -->
+            <label class="attach" title="Attach photo">
+                📎
+                <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </label>
+            <input id="message" type="text" placeholder="Type a message" autocomplete="off">
+            <button id="send" type="submit" title="Send">➤</button>
+        </form>
+    </div>
+
+    <script src="/dashboard-a/static/fake_whatsapp.js?v=3"></script>
+</body>
+</html>
