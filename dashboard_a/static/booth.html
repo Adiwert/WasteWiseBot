@@ -3,70 +3,67 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>WasteWise - Demo Day booth</title>
-    <!-- Demo Day booth screen: visitors scan the QR code, send a photo on WhatsApp
-         and watch their report appear on the live map on the right. -->
+    <title>Booth - Mentari CleanWatch</title>
+    <link rel="icon" href="/static/favicon.svg">
+    <link rel="stylesheet" href="/static/theme.css?v=4">
+    <!-- Demo Day booth screen: visitors scan the QR code with their own phone, send a report,
+         and watch the pin change on the map beside it. -->
     <style>
-        * { box-sizing: border-box; }
-        body { margin: 0; font-family: Arial, sans-serif; background: #f0f2f5; color: #202124;
-               display: grid; grid-template-columns: 420px 1fr; height: 100vh; }
-        .side { background: #008069; color: white; padding: 28px; overflow-y: auto; }
-        h1 { margin: 0 0 4px; font-size: 30px; }
-        .tag { opacity: 0.85; margin-bottom: 20px; }
-        .qr { background: white; border-radius: 16px; padding: 16px; text-align: center; color: #202124; }
-        .qr img { width: 100%; max-width: 320px; display: block; margin: 0 auto; }
-        .qr .missing { padding: 40px 10px; color: #5f6368; }
-        .join { font-size: 15px; margin-top: 10px; font-weight: bold; }
-        ol { padding-left: 22px; line-height: 1.5; font-size: 17px; }
-        .langs { font-size: 14px; opacity: 0.9; line-height: 1.6; margin-top: 12px; }
-        .note { font-size: 12px; opacity: 0.8; margin-top: 18px; }
-        iframe { width: 100%; height: 100%; border: 0; }
-        @media (max-width: 900px) { body { grid-template-columns: 1fr; height: auto; } iframe { height: 80vh; } }
+        html, body { height: 100%; }
+        body { display: grid; grid-template-columns: 440px 1fr; }
+        .booth-side { background: var(--sign); color: #fff; padding: 30px 32px; display: flex; flex-direction: column; gap: 22px; overflow-y: auto; }
+        .booth-side .sign { align-self: flex-start; box-shadow: inset 0 0 0 3px var(--sign), inset 0 0 0 5px #fff, 0 0 0 2px #fff; }
+        .booth-side h1 { font-size: 44px; font-weight: 800; line-height: 1; }
+        .qr { background: #fff; color: var(--ink); border-radius: 10px; padding: 18px; text-align: center; }
+        .qr img { width: 100%; max-width: 300px; display: block; margin: 0 auto; }
+        .qr p { margin-top: 8px; font-size: 15px; }
+        .qr .missing { padding: 30px 8px; color: var(--ink-2); }
+        ol.steps { margin: 0; padding-left: 26px; font: 600 21px/1.35 var(--font-sign); }
+        ol.steps li { margin-bottom: 6px; }
+        .langs { font-size: 15px; line-height: 1.6; opacity: 0.92; }
+        .booth-note { font-size: 13px; opacity: 0.8; margin-top: auto; }
+        iframe { width: 100%; height: 100%; border: 0; display: block; }
+        @media (max-width: 900px) { body { grid-template-columns: 1fr; } iframe { height: 80vh; } }
     </style>
 </head>
 <body>
-    <aside class="side">
-        <h1>Mentari CleanWatch</h1>
-        <div class="tag">Report rubbish on WhatsApp. No app, no login.</div>
-
-        <div class="qr" id="qr-box">
-            <div class="missing">Loading QR code...</div>
-        </div>
-
-        <ol>
-            <li>Scan the QR code and press <b>Send</b> to join.</li>
+    <aside class="booth-side">
+        <span class="sign"><span class="sign-name">Mentari CleanWatch</span><span class="sign-place">Desa Mentari, Petaling Jaya</span></span>
+        <h1>Report rubbish in under a minute</h1>
+        <div class="qr" id="qr-box"><p class="missing">Loading the QR code</p></div>
+        <ol class="steps">
+            <li>Scan the code with your phone camera.</li>
             <li>Send a photo of rubbish.</li>
-            <li>Pick the place number and reply <b>YES</b>.</li>
-            <li>Watch your report appear on the map!</li>
+            <li>Pick the place and say yes.</li>
+            <li>Watch the pin change on the map.</li>
         </ol>
-        <div class="langs">
-            Imbas kod QR, hantar gambar sampah, pilih nombor lokasi.<br>
-            扫描二维码，发送垃圾照片，选择地点编号。<br>
-            QR குறியீட்டை ஸ்கேன் செய்து, குப்பையின் புகைப்படத்தை அனுப்பவும்.
-        </div>
-        <div class="note">Prototype for Demo Day. Please use sample photos only: no faces or car plates.
-            Your phone number is never stored, only an anonymous code.</div>
+        <p class="langs">Imbas kod, hantar gambar sampah, pilih tempat.<br>扫描二维码，发送垃圾照片，选择地点。<br>குறியீட்டை ஸ்கேன் செய்து, குப்பையின் புகைப்படத்தை அனுப்பவும்.</p>
+        <p class="booth-note">Prototype for Demo Day. Use the sample photos: no faces or car plates. Your phone number is never stored.</p>
     </aside>
 
-    <iframe src="/dashboard/map" title="Live map"></iframe>
+    <iframe src="/dashboard/map?kiosk=1" title="Live map of reports"></iframe>
 
     <script>
         fetch("/booth/info").then(function (response) { return response.json(); }).then(function (info) {
             const box = document.getElementById("qr-box");
-            if (!info.link) {
-                box.innerHTML = "<div class='missing'>Set TWILIO_SANDBOX_JOIN_CODE in .env to show the QR code.<br>"
-                    + "Meanwhile visitors can use the fake WhatsApp page on this laptop.</div>";
+            const img = document.createElement("img");
+            const caption = document.createElement("p");
+            if (info.link) {
+                // real WhatsApp through the Twilio sandbox
+                img.src = "/booth/qr.svg?target=whatsapp";
+                img.alt = "QR code to join the WasteWise WhatsApp bot";
+                caption.textContent = "Or send \"" + info.join_text + "\" to " + info.number + " on WhatsApp.";
+            } else if (info.phone.lan) {
+                // dummy prototype: open the demo resident phone on your own phone (same Wi-Fi)
+                img.src = "/booth/qr.svg?target=phone";
+                img.alt = "QR code to open the WasteWise demo chat on your phone";
+                caption.textContent = "Connect to the booth Wi-Fi first. Opens " + info.phone.url;
+            } else {
+                box.innerHTML = "<p class='missing'>Start the app with <b>python run.py --lan</b> so phones on this Wi-Fi can open the demo chat.</p>";
                 return;
             }
-            const img = document.createElement("img");
-            img.src = "/booth/qr.svg";
-            img.alt = "QR code to join the WasteWise WhatsApp bot";
-            const join = document.createElement("div");
-            join.className = "join";
-            join.textContent = "or send \"" + info.join_text + "\" to " + info.number;
             box.innerHTML = "";
-            box.appendChild(img);
-            box.appendChild(join);
+            box.append(img, caption);
         });
     </script>
 </body>

@@ -136,6 +136,9 @@ def _run_tagger(photo_bytes):
     try:
         if tagger_override is not None:
             return tagger_override(photo_bytes)
+        if config.ai_mode() == "demo":
+            from core.demo_ai import simulated_tag   # dummy prototype: no API key, no internet
+            return simulated_tag(photo_bytes)
         from ai_evaluation.tagger import tag_image_bytes
         return tag_image_bytes(photo_bytes)
     except Exception as e:  # the tagger never raises, but an import problem could
@@ -144,7 +147,7 @@ def _run_tagger(photo_bytes):
 
 
 def start_tagging(photo_bytes):
-    """Start Gemini in the background. Returns a Future, or None when AI is off."""
+    """Start the photo check in the background. Returns a Future, or None when it is off."""
     if not ai_available():
         return None
     return _executor.submit(_run_tagger, photo_bytes)
@@ -249,7 +252,7 @@ def process_case(case_id, send_alerts=True, at=None):
             with db.transaction() as conn:
                 conn.execute("UPDATE cases SET duplicate_of = ?, duplicate_reason = ?, status = ?, "
                              "processed_at = ? WHERE id = ?",
-                             (first["id"], duplicate["reason"], first["status"], config.now_iso(), case_id))
+                             (first["id"], duplicate["reason"], first["status"], at or config.now_iso(), case_id))
                 # anything already merged into this one now points at the first case
                 conn.execute("UPDATE cases SET duplicate_of = ? WHERE duplicate_of = ?", (first["id"], case_id))
                 _event(conn, case_id, "duplicate", f"Merged into {first['ref']}: {duplicate['reason']}", at)
@@ -270,7 +273,7 @@ def process_case(case_id, send_alerts=True, at=None):
             conn.execute("UPDATE cases SET status = ?, returned = ?, previous_case_id = ?, risk_score = ?, "
                          "risk_level = ?, risk_reasons = ?, processed_at = ? WHERE id = ?",
                          (status, int(came_back["returned"]), came_back["previous_case_id"], risk["score"],
-                          risk["level"], json.dumps(risk["reasons"]), config.now_iso(), case_id))
+                          risk["level"], json.dumps(risk["reasons"]), at or config.now_iso(), case_id))
             if previous:
                 _event(conn, case_id, "returned",
                        f"Rubbish came back {came_back['days_since_resolved']} day(s) after {previous['ref']} was cleared", at)

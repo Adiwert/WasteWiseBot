@@ -23,4 +23,7 @@ if __name__ == "__main__":
     parser.add_argument("--reload", action="store_true")
     parser.add_argument("--lan", action="store_true", help="listen on the local network, not just this laptop")
     args = parser.parse_args()
+    # tell the app how it was started (the booth QR code needs the address phones can reach)
+    os.environ["WASTEWISE_LAN"] = "1" if args.lan else "0"
+    os.environ["WASTEWISE_PORT"] = str(args.port)
     uvicorn.run("app:app", host="0.0.0.0" if args.lan else "127.0.0.1", port=args.port, reload=args.reload)

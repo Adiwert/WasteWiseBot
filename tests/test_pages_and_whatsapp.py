@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGES = ["/", "/health", "/dev/fake-whatsapp", "/dashboard/map", "/dashboard/api/map-data", "/dashboard-b/cases",
          "/dashboard-b/cases?sort=newest&review=1", "/dashboard-b/cases?place=3&type=illegal_dumping",
          "/dashboard/assisted-report", "/dashboard-b/reports/monthly", "/booth", "/booth/info",
-         "/api/cases", "/api/landmarks", "/api/hotspots", "/api/stats", "/whatsapp"]
+         "/api/cases", "/api/landmarks", "/api/hotspots", "/api/stats", "/whatsapp",
+         "/demo", "/demo/resident", "/demo/api/samples", "/demo/api/setup", "/demo/api/phone-link",
+         "/booth/qr.svg?target=phone", "/static/theme.css", "/static/demo/demo.js", "/favicon.ico"]
 
 
 def test_every_page_loads_with_demo_data(client):
@@ -35,7 +37,8 @@ def test_demo_data_shows_every_rule(client):
     assert playground["hotspot"]
     detail = client.get("/dashboard-b/cases/WW-0005").text
     assert "came back within 14 days" in detail and "Next to a drain (+15)" in detail
-    assert "merged into" in client.get("/dashboard-b/cases/WW-0007").text
+    assert 'class="journey"' in detail and "Escalated to MBPJ" in detail
+    assert "so it was added to that case" in client.get("/dashboard-b/cases/WW-0007").text
 
 
 def test_case_list_is_sorted_by_health_risk(client, gemini):

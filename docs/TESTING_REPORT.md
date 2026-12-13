@@ -1,9 +1,10 @@
 # Integration testing report
 
 Tech lead task: *full system integration testing and resolving technical issues* (due 11 Dec 2026).
-Run on 10 Dec 2026 on the `integration` branch (all four branches merged), Python 3.13.
+First run on 10 Dec 2026 (all four branches merged). Updated 13 Dec 2026 on `main` for the dummy prototype
+and the new interface. Python 3.13 (cloud) and 3.10 (the laptop's Linux shell).
 
-## 1 Automated tests: 64 passed, 0 failed
+## 1 Automated tests: 74 passed, 0 failed
 
 `python -m pytest` (about 3 seconds, no API keys needed: Gemini and Twilio are replaced by fakes).
 
@@ -12,11 +13,23 @@ Run on 10 Dec 2026 on the `integration` branch (all four branches merged), Pytho
 | `tests/test_rules.py` | 18 | Duplicate rule (same photo, same place + type in 48 h, open cases only, untagged kept apart, picks the first case) and hotspot rule (3 in 7 days, duplicates / not-rubbish / old cases left out, one alert) |
 | `tests/test_bot.py` | 15 | Language menu, all 4 languages, off-topic reply, landmark list from the database, invalid number, cancel / NO, wrong file type, photo over 5 MB, not-rubbish photo turned away when Gemini is sure and kept when unsure, photo sent before choosing a language, JMB/MC `status`, **no phone number anywhere in the database** |
 | `tests/test_workflow.py` | 16 | Duplicate merged (one alert, both photos in history), same photo re-sent, hotspot + single hotspot alert, closing message to every reporter in their own language, pending closing message delivered on the next message, returned within 14 days, assign / escalate / correct label (risk re-scored), resolved cases locked, after-photo required, assisted report with and without photo, Gemini slower than the reply, AI switched off, stats endpoint, not-rubbish case closed without an after-photo or a "cleared" message |
+| `tests/test_demo.py` | 10 | Simulated photo check works with no API key and answers like the real tagger, sample photos, the case journey from report to "cleared and resident told", JMB/MC phone buttons (assign, clear, refused on a cleared case), the closing message on the resident's phone, a merged report's journey stopping at the duplicate check, pretend numbers only, Start over, demo data on a brand-new database |
 | `tests/test_pages_and_whatsapp.py` | 15 | Every page and API loads with demo data, case list sorted by risk, booth QR code, Twilio webhook (signed message, bad signature, other account, full report with a photo, retried message answered once, URL rebuilt from tunnel headers, photos only from api.twilio.com), dashboard hidden from the tunnel but open on the local network, and Darv's `ai_evaluation/test_rules.py` (17 checks) |
 
-## 2 End-to-end run in a real browser
+## 2 End-to-end runs in a real browser
 
-The app was started with `python run.py` and demo data, then driven with a headless Chrome:
+**Live demo screen (13 Dec)**, headless Chrome at 1500 × 980 and 1180 wide:
+
+| Step | Result |
+| --- | --- |
+| Resident phone: `hi`, tap English, clip, sample photo, tap Playground, tap Yes | Case WW-0011 created; reply with the case number; phone locks after 5 s ✔ |
+| Middle column | Journey lights up: photo checked (simulated, 93%), new case, risk 65 high, Playground hotspot, JMB/MC alerted ✔ |
+| JMB/MC phone | Alert on the lock screen; tap opens the chat with Assign / Escalate / Mark as cleared ✔ |
+| Tap Mark as cleared | "Done" message on the JMB/MC phone, buttons locked, after-photo shown, journey complete ✔ |
+| Resident phone | Closing message on the lock screen ✔ |
+| Case list, case page, map, monthly report, assisted form, booth, resident-only page | Render with no JavaScript errors ✔ |
+
+**Earlier run (10 Dec)** with the older fake WhatsApp page:
 
 | Step | Result |
 | --- | --- |
@@ -46,8 +59,14 @@ The app was started with `python run.py` and demo data, then driven with a headl
 | 12 | Hotspot pin hidden under the map legend | Map keeps room for the legend when it zooms to the pins |
 | 13 | Server text put into the assisted form result as HTML | Escaped |
 | 14 | `__pycache__` files committed, no root `.gitignore` | Removed and ignored; `.env`, `data/` and the team photo folder ignored |
+| 15 | Reply buttons in the phone chat squashed and covered (flex items with overflow shrink) | Chat items no longer shrink |
+| 16 | Demo cases showed today's time on some journey steps | Steps use the report's own time; other days show the date |
+| 17 | Case number wrapped inside the ticket stub at narrow widths | Fixed width, no wrapping |
 
-## 4 Not covered yet (needs the real services)
+## 4 Not covered yet
+
+The prototype deliberately simulates the phones and the photo check, so these are out of scope for Demo Day.
+They matter only if the team later connects the real services.
 
 | What | Why not | Who / when |
 | --- | --- | --- |
@@ -60,7 +79,7 @@ The app was started with `python run.py` and demo data, then driven with a headl
 
 | Indicator | Target | How | Now |
 | --- | --- | --- | --- |
-| Functional test cases pass | ≥ 90% | `python -m pytest` | 64 / 64 = 100% |
+| Functional test cases pass | ≥ 90% | `python -m pytest` | 74 / 74 = 100% |
 | Classification accuracy | ≥ 20 labelled images | `ai_evaluation/evaluate.py` → `report.md` | 26 photos, 92% (re-run on ≥ 100 with the final model) |
 | Data completeness | ≥ 90% of valid reports with all fields | `/api/stats` → `data_completeness` | 100% in tests and demo data |
 | Hotspots grouped correctly | repeated reports at a landmark | `tests/test_rules.py`, map | passing |

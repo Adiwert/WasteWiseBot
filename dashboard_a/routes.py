@@ -267,13 +267,21 @@ def sandbox_link():
 
 @router.get("/booth/info")
 def booth_info():
+    from core.demo import phone_link
+
     return {"link": sandbox_link(), "join_text": config.TWILIO_SANDBOX_JOIN_CODE,
-            "number": config.TWILIO_WHATSAPP_FROM.replace("whatsapp:", "")}
+            "number": config.TWILIO_WHATSAPP_FROM.replace("whatsapp:", ""), "phone": phone_link()}
 
 
 @router.get("/booth/qr.svg")
-def booth_qr():
-    link = sandbox_link()
+def booth_qr(target: str = "whatsapp"):
+    # target=whatsapp: join the real twilio sandbox; target=phone: open the demo resident phone on the same wi-fi
+    if target == "phone":
+        from core.demo import phone_link
+
+        link = phone_link()["url"]
+    else:
+        link = sandbox_link()
     if link is None:
         raise HTTPException(status_code=404, detail="Set TWILIO_SANDBOX_JOIN_CODE in .env")
     import qrcode

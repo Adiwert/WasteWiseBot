@@ -18,7 +18,7 @@ const result = document.getElementById("result");
 async function loadPlaces() {
     const response = await fetch(PLACES_URL);
     const places = await response.json();
-    landmarkSelect.innerHTML = "<option value=''>Select a location</option>";
+    landmarkSelect.innerHTML = "<option value=''>Choose the place</option>";
     for (const place of places) {
         const option = document.createElement("option");
         option.value = place.id;
@@ -46,7 +46,7 @@ function escapeHtml(text) {
 }
 
 function showResult(ok, html) {
-    result.className = ok ? "ok" : "bad";
+    result.className = "notice result " + (ok ? "ok" : "error");
     result.innerHTML = html;
     result.hidden = false;
 }
@@ -86,9 +86,9 @@ form.addEventListener("submit", async function (event) {
         if (!response.ok) throw new Error(answer.detail || "Something went wrong.");
 
         const caseLink = CASE_PAGE_URL + encodeURIComponent(answer.report_id);
-        let message = "Report submitted for <b>" + escapeHtml(answer.location) + "</b>.<br>"
-            + "<a href='" + caseLink + "'>Open case " + escapeHtml(answer.report_id) + " →</a>";
-        if (answer.has_photo && answer.ai_on) message += "<br>The photo will be tagged automatically in a few seconds.";
+        let message = "Report sent for <b>" + escapeHtml(answer.location) + "</b>. "
+            + "<a href='" + caseLink + "'>Open case " + escapeHtml(answer.report_id) + "</a>";
+        if (answer.has_photo && answer.ai_on) message += "<br>The photo is checked in a few seconds.";
         if (!answer.has_photo) message += "<br>No photo: please set the waste type on the case page so it gets a risk score.";
         showResult(true, message);
 

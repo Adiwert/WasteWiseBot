@@ -3,46 +3,63 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>WasteWise - Assisted Report</title>
-    <link rel="stylesheet" href="/dashboard-a/static/assisted_report.css?v=2">
+    <title>Assisted report - Mentari CleanWatch</title>
+    <link rel="icon" href="/static/favicon.svg">
+    <link rel="stylesheet" href="/static/theme.css?v=4">
+    <link rel="stylesheet" href="/static/dashboard.css?v=1">
+    <link rel="stylesheet" href="/dashboard-a/static/assisted_report.css?v=3">
 </head>
 <body>
-    <header class="top-bar">
-        <h1>WasteWise Desa Mentari</h1>
-        <nav>
-            <a href="/dashboard/map">Live map</a>
+    <header class="topbar">
+        <a class="sign" href="/demo"><span class="sign-name">Mentari CleanWatch</span><span class="sign-place">Desa Mentari, Petaling Jaya</span></a>
+        <nav class="nav" aria-label="Pages">
+            <a href="/demo">Live demo</a>
+            <a href="/dashboard/map">Map</a>
             <a href="/dashboard-b/cases">Cases</a>
-            <a class="active" href="/dashboard/assisted-report">Assisted Report</a>
+            <a href="/dashboard/assisted-report" aria-current="page">Assisted report</a>
             <a href="/dashboard-b/reports/monthly">Monthly report</a>
         </nav>
+        <div class="topbar-end"><span class="plate" title="Phones, messages and the photo check are simulated">Prototype</span></div>
     </header>
 
     <main class="page">
-        <div class="card">
-            <h2>Assisted Report</h2>
-            <p class="hint">Log a rubbish report on behalf of a resident without a smartphone. Do not record personal details such as names or phone numbers.</p>
+        <div class="page-head">
+            <div>
+                <h1>Assisted report</h1>
+                <p>For a resident without a smartphone: a JMB/MC member or block rep logs the report for them.
+                   It goes through the same checks as a WhatsApp report. Don't write down names or phone numbers.</p>
+            </div>
+        </div>
 
+        <div class="panel panel-pad form-panel">
             <form id="report-form">
-                <label for="landmark">Location</label>
-                <select id="landmark" name="landmark_id" required>
-                    <option value="">Loading locations...</option>
-                </select>
+                <div>
+                    <label for="landmark">Place</label>
+                    <select id="landmark" name="landmark_id" required>
+                        <option value="">Loading places</option>
+                    </select>
+                </div>
 
-                <label for="description">Description</label>
-                <textarea id="description" name="description" rows="4" maxlength="500" required
-                          placeholder="e.g. Pile of rubbish bags next to the playground slide"></textarea>
+                <div>
+                    <label for="description">What did they see?</label>
+                    <textarea id="description" name="description" rows="4" maxlength="500" required
+                              placeholder="Pile of rubbish bags next to the playground slide"></textarea>
+                </div>
 
-                <label for="photo">Photo <span class="optional">(optional)</span></label>
-                <input id="photo" type="file" accept="image/*">
-                <img id="preview" alt="" hidden>
+                <div>
+                    <label for="photo">Photo (if there is one)</label>
+                    <input id="photo" type="file" accept="image/*">
+                    <p class="hint">Without a photo, set the waste type on the case page so it gets a health risk score.</p>
+                    <img id="preview" alt="Photo to send" hidden>
+                </div>
 
-                <button id="submit" type="submit">Submit Report</button>
+                <div><button id="submit" class="btn" type="submit">Send report</button></div>
             </form>
 
-            <div id="result" hidden></div>
+            <div id="result" class="notice result" role="status" hidden></div>
         </div>
     </main>
 
-    <script src="/dashboard-a/static/assisted_report.js?v=3"></script>
+    <script src="/dashboard-a/static/assisted_report.js?v=4"></script>
 </body>
 </html>

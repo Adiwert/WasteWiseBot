@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Live demo - Mentari CleanWatch</title>
+    <link rel="icon" href="/static/favicon.svg">
+    <link rel="stylesheet" href="/static/theme.css?v=4">
+    <link rel="stylesheet" href="/static/demo/demo.css?v=2">
+    <!-- The live demo (tech lead): the resident's phone, the case's journey through the
+         system, and the JMB/MC manager's phone. Pretend phones, real bot and rules. -->
+</head>
+<body>
+    <header class="topbar">
+        <a class="sign" href="/demo"><span class="sign-name">Mentari CleanWatch</span><span class="sign-place">Desa Mentari, Petaling Jaya</span></a>
+        <nav class="nav" aria-label="Pages">
+            <a href="/demo" aria-current="page">Live demo</a>
+            <a href="/dashboard/map">Map</a>
+            <a href="/dashboard-b/cases">Cases</a>
+            <a href="/dashboard/assisted-report">Assisted report</a>
+            <a href="/dashboard-b/reports/monthly">Monthly report</a>
+        </nav>
+        <div class="topbar-end">
+            <span class="plate" title="Phones, messages and the photo check are simulated">Prototype</span>
+            <button type="button" class="btn btn-line" id="reset">Start over</button>
+        </div>
+    </header>
+
+    <main class="stage">
+        <!-- Resident -->
+        <section class="side" aria-labelledby="resident-title">
+            <div class="side-head">
+                <h2 id="resident-title">Resident's phone</h2>
+                <p>Send a photo, pick the place, confirm. That's the whole report.</p>
+            </div>
+            <div class="phone" id="resident-phone" data-locked="false">
+                <div class="screen">
+                    <div class="statusbar"><span class="clock">--:--</span><span class="icons" aria-hidden="true"></span></div>
+
+                    <div class="lock" aria-hidden="true">
+                        <div class="lock-time"><span class="clock">--:--</span><span class="date"></span></div>
+                        <ul class="lock-list" aria-live="polite"></ul>
+                        <p class="lock-hint">Tap to unlock</p>
+                        <div class="skyline"></div>
+                    </div>
+
+                    <div class="app">
+                        <div class="app-bar">
+                            <span class="avatar" aria-hidden="true">WW</span>
+                            <div><b>WasteWise Desa Mentari</b><small>Report bot</small></div>
+                        </div>
+                        <div class="chat" role="log" aria-live="polite" aria-label="Chat with the WasteWise bot"></div>
+                        <div class="tray" hidden>
+                            <div class="tray-head"><b>Take a photo</b><button type="button" class="tray-close" aria-label="Close">&times;</button></div>
+                            <div class="tray-grid"></div>
+                            <label class="tray-upload">Use a photo from this computer<input type="file" accept="image/jpeg,image/png" hidden></label>
+                        </div>
+                        <form class="composer" autocomplete="off">
+                            <button type="button" class="attach" aria-label="Attach a photo"></button>
+                            <input type="text" name="message" placeholder="Message" aria-label="Message">
+                            <button type="submit" class="send" aria-label="Send"></button>
+                        </form>
+                    </div>
+                </div>
+                <button type="button" class="power" aria-label="Lock or unlock the resident's phone"></button>
+            </div>
+        </section>
+
+        <!-- The case's journey -->
+        <section class="middle" aria-labelledby="journey-title">
+            <div class="journey-card panel">
+                <div class="journey-head">
+                    <h1><span id="journey-title">Waiting for a report</span><span class="tag" id="journey-status" hidden></span></h1>
+                    <div class="journey-photos" id="journey-photos" hidden></div>
+                    <p class="journey-sub" id="journey-place">Nothing has been reported in this demo yet.</p>
+                </div>
+                <ol class="journey" id="journey"></ol>
+                <p class="journey-empty" id="journey-empty">Send a photo from the resident's phone. Each step lights up here as the system handles the report.</p>
+            </div>
+
+            <div class="strip">
+                <h2>Recent cases</h2>
+                <div class="strip-row" id="strip"></div>
+            </div>
+        </section>
+
+        <!-- JMB/MC -->
+        <section class="side" aria-labelledby="jmb-title">
+            <div class="side-head">
+                <h2 id="jmb-title">JMB/MC manager's phone</h2>
+                <p>New cases arrive as WhatsApp alerts. Tap one to act on it.</p>
+            </div>
+            <div class="phone" id="jmb-phone" data-locked="true">
+                <div class="screen">
+                    <div class="statusbar"><span class="clock">--:--</span><span class="icons" aria-hidden="true"></span></div>
+
+                    <div class="lock">
+                        <div class="lock-time"><span class="clock">--:--</span><span class="date"></span></div>
+                        <ul class="lock-list" aria-live="polite"></ul>
+                        <p class="lock-hint">Tap to unlock</p>
+                        <div class="skyline"></div>
+                    </div>
+
+                    <div class="app" aria-hidden="true">
+                        <div class="app-bar">
+                            <span class="avatar" aria-hidden="true">WW</span>
+                            <div><b>WasteWise alerts</b><small>JMB/MC Desa Mentari</small></div>
+                        </div>
+                        <div class="chat" role="log" aria-live="polite" aria-label="WasteWise alerts"></div>
+                        <form class="composer" autocomplete="off">
+                            <input type="text" name="message" placeholder="Type status for a summary" aria-label="Message">
+                            <button type="submit" class="send" aria-label="Send"></button>
+                        </form>
+                    </div>
+                </div>
+                <button type="button" class="power" aria-label="Lock or unlock the manager's phone"></button>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/demo/demo.js?v=2"></script>
+</body>
+</html>

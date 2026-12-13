@@ -77,14 +77,27 @@ HOTSPOT_WINDOW_DAYS = _int("HOTSPOT_WINDOW_DAYS", 7)          # ... at one landm
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
-# ---- AI tagging (Gemini) ----------------------------------------------------
+# ---- Photo check (Gemini or the simulated demo version) ----------------------
 GEMINI_API_KEY = _text("GEMINI_API_KEY")
-# AI_TAGGING: "auto" = on when a key is set, "off" = never call Gemini.
+# AI_TAGGING:
+#   "auto" (default) = real Gemini when a key is set, otherwise the simulated photo check
+#   "demo"           = always the simulated photo check (dummy prototype, no internet needed)
+#   "off"            = no photo check; the JMB/MC sets every label by hand
 AI_TAGGING = _text("AI_TAGGING", "auto").lower()
+# How long the simulated photo check "thinks", so the step is visible on the demo screen.
+DEMO_AI_DELAY_SECONDS = float(os.getenv("DEMO_AI_DELAY_SECONDS", "1.4"))
+
+
+def ai_mode():
+    if AI_TAGGING == "off":
+        return "off"
+    if AI_TAGGING == "demo" or not GEMINI_API_KEY:
+        return "demo"
+    return "gemini"
 
 
 def ai_enabled():
-    return AI_TAGGING != "off" and bool(GEMINI_API_KEY)
+    return ai_mode() != "off"
 
 
 # ---- WhatsApp (Twilio) ------------------------------------------------------
@@ -120,6 +133,11 @@ DASHBOARD_URL = _text("DASHBOARD_URL", "http://localhost:8000").rstrip("/")
 # When the app is reachable through ngrok/Cloudflare, only the WhatsApp webhook is public.
 # Set to true only if you really want the dashboard on the internet (there is no login).
 ALLOW_REMOTE_DASHBOARD = _bool("ALLOW_REMOTE_DASHBOARD", False)
+# Set by "python run.py --lan": phones on the same Wi-Fi can open the resident demo phone.
+LAN_MODE = _bool("WASTEWISE_LAN", False)
+PORT = _int("WASTEWISE_PORT", 8000)
+# A brand-new, empty database gets the demo cases from core/seed.py on first start.
+AUTO_DEMO_DATA = _bool("AUTO_DEMO_DATA", True)
 # Phone numbers are stored only as a salted hash. Set your own random text in .env
 # and keep it the same, otherwise residents' language choices are forgotten.
 PHONE_HASH_SALT = _text("PHONE_HASH_SALT", "wastewise-desa-mentari-dev-salt")

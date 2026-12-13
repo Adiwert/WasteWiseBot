@@ -1,0 +1,249 @@
+/* Live demo screen: two phones and the case journey between them. */
+
+.stage {
+    display: grid;
+    grid-template-columns: minmax(330px, 360px) minmax(420px, 1fr) minmax(330px, 360px);
+    gap: 28px;
+    align-items: start;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 28px 28px 48px;
+}
+.side { display: grid; gap: 14px; justify-items: center; }
+.side-head { width: 340px; }
+.side-head h2 { font-size: 22px; }
+.side-head p { color: var(--ink-2); font-size: 15px; margin-top: 4px; }
+
+/* ---- Phone hardware ---------------------------------------------------------------- */
+
+.phone {
+    position: relative;
+    width: 340px; height: 690px;
+    padding: 11px;
+    background: #222a25;
+    border-radius: 50px;
+    box-shadow: 0 0 0 2px #39433c, 0 24px 40px -18px rgba(23, 35, 28, 0.55);
+}
+.phone::before {   /* camera pill */
+    content: ""; position: absolute; z-index: 5; top: 22px; left: 50%; transform: translateX(-50%);
+    width: 92px; height: 26px; border-radius: 14px; background: #0d110f;
+}
+.screen {
+    position: relative; overflow: hidden;
+    width: 100%; height: 100%;
+    border-radius: 40px;
+    background: #efeae2;
+    font-family: var(--font-phone);
+    font-variant-numeric: normal;
+}
+.power {   /* side button: lock / unlock */
+    position: absolute; right: -5px; top: 170px; width: 5px; height: 70px;
+    border: 0; padding: 0; border-radius: 0 3px 3px 0; background: #39433c; cursor: pointer;
+}
+.power:hover { background: var(--sign); }
+
+.statusbar {
+    position: absolute; z-index: 4; top: 0; left: 0; right: 0; height: 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 30px 0 34px;
+    font: 600 14px/1 var(--font-phone); color: #111;
+    pointer-events: none;
+}
+.statusbar .icons {
+    width: 62px; height: 12px;
+    background:
+        linear-gradient(currentColor, currentColor) 0 8px / 3px 4px no-repeat,
+        linear-gradient(currentColor, currentColor) 5px 5px / 3px 7px no-repeat,
+        linear-gradient(currentColor, currentColor) 10px 2px / 3px 10px no-repeat,
+        linear-gradient(currentColor, currentColor) 15px 0 / 3px 12px no-repeat,
+        linear-gradient(currentColor, currentColor) 38px 2px / 19px 9px no-repeat;
+    border-right: 2px solid transparent;
+    position: relative;
+}
+.statusbar .icons::after {   /* battery outline */
+    content: ""; position: absolute; right: 2px; top: 0; width: 24px; height: 12px;
+    border: 1.5px solid currentColor; border-radius: 3px; box-sizing: border-box; opacity: 0.6;
+}
+.phone[data-locked="true"] .statusbar { color: #fff; }
+
+/* ---- Chat app ---------------------------------------------------------------------- */
+
+.app { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.app-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 52px 14px 10px;
+    background: #f7f7f5; border-bottom: 1px solid #ddd8cf;
+}
+.app-bar b { display: block; font-size: 15px; font-weight: 600; color: #111; }
+.app-bar small { display: block; font-size: 12px; color: #667; }
+.avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex: none;
+    display: grid; place-items: center;
+    background: var(--sign); color: #fff; font: 700 14px/1 var(--font-sign);
+    box-shadow: inset 0 0 0 2px var(--sign), inset 0 0 0 3.5px #fff;
+}
+.chat {
+    flex: 1; overflow-y: auto; padding: 12px 10px 8px;
+    display: flex; flex-direction: column; gap: 6px;
+    scrollbar-width: thin;
+}
+.chat > * { flex-shrink: 0; }   /* messages keep their height; the chat scrolls instead */
+.msg {
+    max-width: 84%; padding: 7px 9px 5px; border-radius: 10px;
+    font-size: 14px; line-height: 1.38; color: #111;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+}
+.msg time { display: block; text-align: right; font-size: 11px; color: #667; margin-top: 2px; }
+.msg.in { align-self: flex-start; background: #fff; border-top-left-radius: 3px; }
+.msg.out { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 3px; }
+.msg.note { align-self: center; background: #fdf5c4; color: #54441a; font-size: 12.5px; box-shadow: none; text-align: center; max-width: 92%; }
+.msg img { display: block; width: 200px; height: 150px; object-fit: cover; border-radius: 7px; margin: -2px -4px 4px; }
+.msg.photo { padding: 4px 4px 4px; }
+.msg.photo time { margin-right: 4px; }
+.msg.typing { color: #667; font-style: italic; }
+
+.choices {   /* reply buttons under a bot message, like WhatsApp's list and quick replies */
+    align-self: flex-start; width: 84%;
+    display: grid; gap: 1px; margin-top: -4px;
+    background: #ddd8cf; border-radius: 0 0 10px 10px; overflow: hidden;
+    box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+}
+.choices.two { grid-template-columns: 1fr 1fr; }
+.choices button, .actions button {
+    font: 500 14px/1.2 var(--font-phone); color: #027a4f;
+    background: #fff; border: 0; padding: 10px 8px; cursor: pointer; text-align: center;
+}
+.choices button:hover:not(:disabled), .actions button:hover:not(:disabled) { background: #f2f6f3; }
+.choices button:disabled, .actions button:disabled { color: #9aa29d; cursor: default; }
+.choices button.picked { color: #111; font-weight: 600; }
+.actions { align-self: flex-start; width: 88%; display: grid; gap: 1px; margin-top: -4px;
+    background: #ddd8cf; border-radius: 0 0 10px 10px; overflow: hidden; box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13); }
+.msg.alert { border-left: 4px solid var(--alarm); }
+.msg.alert.hotspot { border-left-color: var(--hazard); }
+.msg.alert.update { border-left-color: var(--sign); }
+
+.composer {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 8px 22px; background: #f0efe9;
+}
+.composer input {
+    flex: 1; min-width: 0; height: 40px; padding: 0 14px;
+    font: 400 15px/1 var(--font-phone); border: 0; border-radius: 20px; background: #fff; color: #111;
+}
+.composer input:focus { outline: 2px solid #9bd5b5; }
+.composer button { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; cursor: pointer; }
+.attach {
+    background: transparent center / 22px no-repeat
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2354656f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9'/%3E%3C/svg%3E");
+}
+.attach:hover { background-color: #e4e2da; }
+.send {
+    background: #1f8f5f center / 18px no-repeat
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M3 20.5l18-8.5L3 3.5l2.2 7L15 12l-9.8 1.5z'/%3E%3C/svg%3E");
+}
+.send:hover { background-color: #177a50; }
+
+/* sample-photo picker (a stand-in for the phone camera) */
+.tray {
+    position: absolute; left: 8px; right: 8px; bottom: 80px; z-index: 3;
+    background: #fff; border-radius: 16px; padding: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.tray-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; }
+.tray-close { border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: #555; padding: 0 4px; }
+.tray-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tray-grid button { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; font: 400 12px/1.3 var(--font-phone); color: #333; }
+.tray-grid img { width: 100%; height: 92px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 4px; }
+.tray-grid button:hover img { outline: 3px solid #1f8f5f; }
+.tray-upload { display: block; margin: 10px 0 0; padding: 9px; text-align: center; font: 500 13px/1.2 var(--font-phone);
+    color: #027a4f; border: 1.5px dashed #b9c3bd; border-radius: 10px; cursor: pointer; }
+
+/* ---- Lock screen ------------------------------------------------------------------- */
+
+.lock {
+    position: absolute; inset: 0; z-index: 2;
+    display: flex; flex-direction: column; align-items: stretch;
+    padding: 64px 12px 18px;
+    background: linear-gradient(180deg, #0a4a2e 0%, #0b6b43 62%, #0e7a4c 100%);
+    color: #fff; cursor: pointer;
+    transition: transform 0.35s cubic-bezier(.2, .8, .2, 1), opacity 0.35s;
+}
+.phone[data-locked="false"] .lock { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+.lock-time { text-align: center; margin-bottom: 18px; }
+.lock-time .clock { display: block; font: 600 68px/1 var(--font-sign); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.lock-time .date { display: block; font: 500 15px/1.4 var(--font-text); opacity: 0.85; margin-top: 4px; }
+.lock-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; overflow-y: auto; flex: 1; align-content: start; position: relative; z-index: 1; }
+.lock-list li {
+    background: rgba(255, 255, 255, 0.93); color: #111; border-radius: 16px; padding: 10px 12px;
+    font: 400 13px/1.35 var(--font-phone);
+}
+.lock-list .note-app { display: flex; justify-content: space-between; font-size: 11.5px; color: #555; margin-bottom: 2px; }
+.lock-list b { display: block; font-size: 14px; }
+.lock-list p { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.lock-hint { text-align: center; font-size: 13px; opacity: 0.75; position: relative; z-index: 1; margin-top: 8px; }
+.skyline {   /* Desa Mentari's blocks along the bottom of the wallpaper */
+    position: absolute; left: 0; right: 0; bottom: 0; height: 150px; opacity: 0.22; pointer-events: none;
+    background: center bottom / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 150' preserveAspectRatio='none'%3E%3Cg fill='%23ffffff'%3E%3Crect x='6' y='40' width='56' height='110'/%3E%3Crect x='70' y='16' width='62' height='134'/%3E%3Crect x='140' y='56' width='44' height='94'/%3E%3Crect x='192' y='26' width='64' height='124'/%3E%3Crect x='264' y='62' width='50' height='88'/%3E%3C/g%3E%3Cg fill='%230b6b43'%3E%3Cpath d='M14 50h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM14 64h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM14 78h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM78 26h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM78 40h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM78 54h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM78 68h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM200 36h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM200 50h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8zM200 64h8v6h-8zm16 0h8v6h-8zm16 0h8v6h-8z'/%3E%3C/g%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: no-preference) {
+    .lock-list li.fresh { animation: drop-in 0.45s cubic-bezier(.2, .9, .25, 1.15); }
+    .msg.fresh, .choices.fresh, .actions.fresh { animation: pop-in 0.25s ease-out; }
+    .phone.buzz { animation: buzz 0.5s ease-in-out; }
+}
+@keyframes drop-in { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes buzz { 20%, 60% { transform: translateX(-3px) rotate(-0.4deg); } 40%, 80% { transform: translateX(3px) rotate(0.4deg); } }
+
+/* ---- Middle: the case journey ------------------------------------------------------ */
+
+.journey-card { padding: 20px 22px 22px; }
+.journey-head {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; align-items: start;
+    margin-bottom: 18px; padding-bottom: 16px; border-bottom: 2px solid var(--ink);
+}
+.journey-head h1 { font-size: 44px; font-weight: 800; letter-spacing: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.journey-sub { color: var(--ink-2); margin-top: 6px; font-size: 16px; }
+.journey-head .tag { font-size: 16px; padding: 6px 9px 7px; }
+.journey-photos { display: flex; gap: 8px; grid-row: 1 / span 2; grid-column: 2; }
+.journey-photos figure { margin: 0; }
+.journey-photos img { width: 118px; height: 88px; object-fit: cover; border-radius: 4px; display: block; background: var(--rule); }
+.journey-photos figcaption { font: 600 13px/1 var(--font-sign); margin-top: 5px; color: var(--ink-2); }
+.journey-card .journey > li { padding-bottom: 13px; }
+.journey-card .journey .what h3 { font-size: 18px; }
+.journey-card .journey .detail { font-size: 15px; }
+.journey-empty { color: var(--ink-2); max-width: 46ch; }
+
+.strip { margin-top: 26px; }
+.strip h2 { font-size: 20px; margin-bottom: 12px; }
+.strip-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.strip .ticket { cursor: pointer; text-align: left; font: inherit; padding: 0; }
+.strip .ticket:hover { background: #fff; }
+.strip .ticket[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.ticket-body .place { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ticket-body .kind { font-size: 14px; color: var(--ink-2); }
+
+/* ---- Smaller screens --------------------------------------------------------------- */
+
+@media (max-width: 1240px) {
+    .stage { grid-template-columns: 1fr 1fr; }
+    .middle { grid-column: 1 / -1; order: 3; }
+}
+@media (max-width: 760px) {
+    .stage { grid-template-columns: 1fr; padding: 18px 12px 40px; }
+    .side-head { width: auto; max-width: 340px; }
+}
+
+/* /demo/resident: only the resident's phone, filling a real phone's screen */
+body.solo .topbar, body.solo .middle, body.solo .side:last-child, body.solo .side-head { display: none; }
+body.solo .stage { grid-template-columns: 1fr; padding: 16px; justify-items: center; }
+@media (max-width: 500px) {
+    body.solo { background: #efeae2; }
+    body.solo .stage { padding: 0; }
+    body.solo .phone { width: 100vw; height: 100dvh; padding: 0; border-radius: 0; box-shadow: none; background: none; }
+    body.solo .phone::before, body.solo .power { display: none; }
+    body.solo .screen { border-radius: 0; }
+    body.solo .statusbar { display: none; }
+    body.solo .app-bar { padding-top: 14px; }
+    body.solo .lock { padding-top: 40px; }
+}

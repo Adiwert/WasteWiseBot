@@ -3,37 +3,47 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>WasteWise - Live map</title>
+    <title>Map - Mentari CleanWatch</title>
+    <link rel="icon" href="/static/favicon.svg">
     <!-- Leaflet 1.9.4 (BSD 2-Clause licence), saved in our own folder -->
     <link rel="stylesheet" href="/dashboard-a/static/leaflet/leaflet.css">
-    <link rel="stylesheet" href="/dashboard-a/static/map.css?v=9">
+    <link rel="stylesheet" href="/static/theme.css?v=4">
+    <link rel="stylesheet" href="/dashboard-a/static/map.css?v=10">
 </head>
 <body>
-    <!-- same menu as dashboard b, so you can hop between pages -->
-    <header class="top-bar">
-        <h1>WasteWise Desa Mentari</h1>
-        <nav>
-            <a class="active" href="/dashboard/map">Live map</a>
+    <!-- same top bar as every other page -->
+    <header class="topbar">
+        <a class="sign" href="/demo"><span class="sign-name">Mentari CleanWatch</span><span class="sign-place">Desa Mentari, Petaling Jaya</span></a>
+        <nav class="nav" aria-label="Pages">
+            <a href="/demo">Live demo</a>
+            <a href="/dashboard/map" aria-current="page">Map</a>
             <a href="/dashboard-b/cases">Cases</a>
-            <a href="/dashboard/assisted-report">Assisted Report</a>
+            <a href="/dashboard/assisted-report">Assisted report</a>
             <a href="/dashboard-b/reports/monthly">Monthly report</a>
         </nav>
+        <div class="topbar-end"><span class="plate" title="Phones, messages and the photo check are simulated">Prototype</span></div>
     </header>
 
-    <!-- Leaflet draws the map inside this div -->
-    <div id="map"></div>
+    <div class="map-layout">
+        <!-- the places, so the pin numbers make sense -->
+        <aside class="places" aria-labelledby="places-title">
+            <h1 id="places-title">Places</h1>
+            <p id="status" class="status" aria-live="polite">Loading</p>
+            <ol id="place-list" class="place-list"></ol>
+            <div class="key">
+                <h2>Pins</h2>
+                <p><span class="pin-key hotspot" aria-hidden="true"></span>Hotspot: 3 or more cases in 7 days</p>
+                <p><span class="pin-key open" aria-hidden="true"></span>Has open cases</p>
+                <p><span class="pin-key clear" aria-hidden="true"></span>Nothing open</p>
+            </div>
+        </aside>
 
-    <!-- Colour key -->
-    <div class="legend">
-        <div id="status" class="status">Loading...</div>
-        <div><span class="dot hotspot"></span> Hotspot (3+ cases in 7 days)</div>
-        <div><span class="dot open"></span> Has open cases</div>
-        <div><span class="dot clear"></span> No open cases</div>
-        <div class="legend-title">Places (number on the pin)</div>
-        <div id="place-list"></div>
+        <!-- Leaflet draws the map inside this div -->
+        <div id="map" aria-label="Map of Desa Mentari with a pin for each place"></div>
     </div>
 
+    <script>if (new URLSearchParams(location.search).has("kiosk")) document.body.classList.add("kiosk");</script>
     <script src="/dashboard-a/static/leaflet/leaflet.js"></script>
-    <script src="/dashboard-a/static/map.js?v=11"></script>
+    <script src="/dashboard-a/static/map.js?v=12"></script>
 </body>
 </html>

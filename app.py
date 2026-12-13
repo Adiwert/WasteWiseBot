@@ -20,15 +20,16 @@ import sys
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from bot_whatsapp.main import router as bot_router
 from bot_whatsapp.whatsapp import router as whatsapp_router
-from core import access, cases, config, db
+from core import access, config, db
 from core.api import router as api_router
-from core.seed import sync_landmarks
+from core.demo import router as demo_router
+from core.seed import add_demo_cases, sync_landmarks
 from dashboard_a.routes import router as dashboard_a_router
-from dashboard_b.routes import layout
 from dashboard_b.routes import router as dashboard_b_router
 
 
@@ -36,6 +37,9 @@ from dashboard_b.routes import router as dashboard_b_router
 async def lifespan(app):
     db.init_db()
     sync_landmarks()
+    # prototype: a brand-new database starts with demo cases, so every page has something to show
+    if config.AUTO_DEMO_DATA and not db.query_one("SELECT 1 AS x FROM cases LIMIT 1"):
+        add_demo_cases()
     print_banner()
     yield
 
@@ -53,43 +57,34 @@ app.include_router(whatsapp_router)
 app.include_router(dashboard_a_router)
 app.include_router(dashboard_b_router)
 app.include_router(api_router)
+app.include_router(demo_router)
+# shared look: theme.css, fonts and the demo screen's files (web/static)
+app.mount("/static", StaticFiles(directory=config.ROOT_DIR / "web" / "static"), name="static")
 
 
 @app.get("/health")
 def health():
     return {"project": "WasteWise Desa Mentari", "status": "online",
-            "ai_tagging": cases.ai_available(), "twilio": config.twilio_ready()}
+            "photo_check": config.ai_mode(), "twilio": config.twilio_ready()}
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.get("/favicon.ico")
+def favicon():
+    return RedirectResponse("/static/favicon.svg")
+
+
+@app.get("/")
 def home():
-    def item(href, title, text):
-        return (f'<a class="card stat" href="{href}" style="display:block;color:inherit">'
-                f'<div style="font-weight:bold;color:#008069">{title}</div><div class="lbl">{text}</div></a>')
-    ai = "on" if cases.ai_available() else "off (add GEMINI_API_KEY to .env)"
-    twilio = "set up" if config.twilio_ready() else "not set up (fake WhatsApp page only)"
-    body = f"""
-    <div class="card" style="padding:20px;margin-bottom:16px">
-      <h1 style="margin:0;font-size:22px">Mentari CleanWatch</h1>
-      <div class="muted" style="margin-top:4px">AI tagging: {ai} &middot; Real WhatsApp: {twilio}</div>
-    </div>
-    <div class="stats">
-      {item("/dev/fake-whatsapp", "Fake WhatsApp", "Send a report like a resident (also the demo backup)")}
-      {item("/dashboard/map", "Live map", "Landmark pins, open cases and hotspots")}
-      {item("/dashboard-b/cases", "Cases", "Sorted by health risk; assign, escalate, close")}
-      {item("/dashboard/assisted-report", "Assisted report", "For residents without a smartphone")}
-      {item("/dashboard-b/reports/monthly", "Monthly report", "For MBPJ and the JMB/MC (Save as PDF)")}
-      {item("/booth", "Booth screen", "QR code to join + live map, for Demo Day")}
-      {item("/api/stats", "Success indicators", "Numbers for the evaluation (JSON)")}
-      {item("/docs", "API docs", "Every endpoint, for developers")}
-    </div>"""
-    return layout("Home", "", body)
+    # the demo screen is the front door of the prototype
+    return RedirectResponse("/demo")
 
 
 def print_banner():
     print("\n  WasteWise Desa Mentari is running")
-    print(f"  Home page:      {config.DASHBOARD_URL}/")
-    print(f"  Fake WhatsApp:  {config.DASHBOARD_URL}/dev/fake-whatsapp")
-    print(f"  AI tagging:     {'on' if cases.ai_available() else 'off (no GEMINI_API_KEY in .env)'}")
+    photo_check = {"demo": "simulated (dummy prototype, no API key needed)", "gemini": "real Gemini",
+                   "off": "off"}[config.ai_mode()]
+    print(f"  Demo screen:    {config.DASHBOARD_URL}/demo")
+    print(f"  Dashboard:      {config.DASHBOARD_URL}/dashboard-b/cases")
+    print(f"  Photo check:    {photo_check}")
     print(f"  Real WhatsApp:  {'Twilio set up, webhook = <your tunnel URL>/whatsapp' if config.twilio_ready() else 'off (no Twilio keys in .env)'}")
     print(f"  Database:       {config.DB_PATH}\n", flush=True)

@@ -1,4 +1,27 @@
-# Integration notes (tech lead, 10 Dec 2026)
+# Integration notes (tech lead)
+
+## 13 Dec 2026: dummy prototype and new interface
+
+The team agreed the Demo Day version is a **dummy prototype**: it shows the whole idea on screen without real
+WhatsApp, real AI or real landmarks. Everything is now on `main` (no separate integration branch).
+
+| What | Where |
+| --- | --- |
+| Simulated photo check, used when there is no Gemini key (same answer format as Darv's tagger) | `core/demo_ai.py` |
+| Live demo screen: resident phone, case journey, JMB/MC phone with lock-screen alerts and buttons | `web/demo.html`, `web/static/demo/`, `core/demo.py` |
+| A case's journey, step by step (shared by the demo screen and the case page) | `core/journey.py` |
+| New look for every page: estate signboard header, concrete grey, complaint-slip tickets, hazard tape, strip map | `web/static/theme.css`, `dashboard.css`, fonts |
+| Map redrawn: numbered pins, hazard-tape ring for hotspots, places list | `dashboard_a/static/map.*` (Goyu's logic kept) |
+| Case list, case page and monthly report redrawn on the new look | `dashboard_b/routes.py` (Michael's routes and actions kept) |
+| Booth QR code opens the resident chat on a visitor's own phone (same Wi-Fi) | `dashboard_a/static/booth.html` |
+| An empty database gets the 10 demo cases on first start; `/` opens the live demo | `app.py` |
+
+The real Twilio webhook and Gemini tagger are still in the code and still tested, ready if the team ever
+connects them. The older fake WhatsApp test page (`/dev/fake-whatsapp`) still works but is no longer in the menu.
+
+---
+
+## 10 Dec 2026: first integration
 
 What was on each branch, how it was merged, what changed in each person's files and why,
 and what each person still needs to do before Demo Day (Thursday 17 Dec 2026).
@@ -49,38 +72,33 @@ everyone's commit history. The tech lead's work goes on top as one commit.
 - **Dashboard and the internet**: through a tunnel only `/whatsapp` and `/health` answer.
 - **PDF**: the monthly report uses the browser's "Save as PDF" (no extra library).
 
-## 4 To do before Demo Day
+## 4 To do before Demo Day (updated 13 Dec for the dummy prototype)
 
 | Who | Task | Notes |
 | --- | --- | --- |
-| **Stewart** | Push `integration`, open a pull request into `main`, merge after the team has looked | commands in section 5 |
-| **Stewart + Darv** | Friday integration (11 Dec): `python -m pytest`, then the live demo script in `docs/SETUP_GUIDE.md` | |
-| **Naik** | Real Twilio sandbox + ngrok end-to-end test, JMB/MC phone alerts, top up credit (USD 20) | the code is tested with signed fake requests only |
-| **Darv** | Run `evaluate.py` with the final model on ≥ 100 photos, ≥ 10 per label (now 26, no overflowing bin); fill the `[source: ]` notes in `risk.py` with Artyom | `report.md` currently says `gemini-4-hydrogen`; `.env.example` uses `gemini-3.8-flash` |
-| **Goyu** | Check the fake WhatsApp inbox and twilio mode; check the map on a slow connection | |
-| **Michael** | Review the new action forms and monthly report on the case pages | |
-| **Kai Hong** | Replace the 6 placeholder landmarks in `seed/landmarks.csv` with the 8-10 confirmed with the JMB/MC (GPS, owner, near drain); write the consent / privacy text for the bot's first message | send the text to the tech lead to add to `messages.py` |
-| **Artyom** | Native-speaker check of all Tamil text and the BM / Chinese `not_rubbish` and `closing` messages in `messages.py` | marked at the top of the file |
-| **Krishanth** | Booth uses `/booth` (QR code from `TWILIO_SANDBOX_JOIN_CODE`); demo script in `docs/SETUP_GUIDE.md` | |
+| **Stewart** | Push `main` to GitHub (section 5); delete the old `integration` branch on GitHub | |
+| **Everyone** | Pull `main`, run `python run.py`, try the live demo once | README "Running the live demo" |
+| **Krishanth + Stewart** | Rehearse the 2-minute demo; decide if visitors use their own phones (booth QR + hotspot) | SETUP_GUIDE "Demo Day checklist" |
+| **Artyom** | Native-speaker check of the Tamil text and the BM / Chinese `not_rubbish` and `closing` messages | `bot_whatsapp/messages.py` |
+| **Darv** | Accuracy test with the real Gemini model (optional for a dummy prototype, good for the report) | `ai_evaluation/evaluate.py` |
+| **Kai Hong** | Optional: real landmark names in `seed/landmarks.csv` (placeholders are fine for the prototype) | |
+| **Goyu, Michael** | Look over your redrawn pages and say if anything should change | map, case list, case page, monthly report |
+
+Not needed for the dummy prototype: Twilio account and top-up, ngrok, JMB/MC phone numbers, consent text for the bot.
 
 ## 5 Git commands (tech lead)
 
-The three merges are already committed on the local branch `integration`; the tech lead's changes are in
-the working folder, ready to commit. To publish:
+Everything is committed on your local `main`. To publish:
 
 ```bash
-git status                         # on branch integration; check there is no .env and no data/ in the list
-git add -A
-git commit -m "Integrate all branches: SQLite database, duplicate and hotspot rules, alerts, docs, tests"
-git push -u origin integration
+git status                  # "On branch main", nothing to commit; no .env and no data/ anywhere
+git push origin main
+git push origin --delete integration     # the old branch on GitHub is no longer needed
 ```
 
-Then on GitHub: **Compare & pull request** → base `main` ← `integration` → ask the team to look → **Merge**.
-Afterwards everyone updates their own branch:
+Everyone else then updates with:
 
 ```bash
 git checkout main
 git pull
-git checkout <your-branch>
-git merge main
 ```

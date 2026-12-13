@@ -51,6 +51,8 @@ def client(tmp_path, monkeypatch, gemini):
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(config, "PHOTO_DIR", tmp_path / "photos")
     monkeypatch.setattr(config, "NOTIFY_SYNC", True)
+    monkeypatch.setattr(config, "AUTO_DEMO_DATA", False)      # tests start with an empty database
+    monkeypatch.setattr(config, "DEMO_AI_DELAY_SECONDS", 0)
     monkeypatch.setattr(config, "JMB_ALERT_NUMBERS", [])
     monkeypatch.setattr(config, "TWILIO_ACCOUNT_SID", "")
     monkeypatch.setattr(config, "TWILIO_AUTH_TOKEN", "")

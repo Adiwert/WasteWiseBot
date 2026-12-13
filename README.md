@@ -1,67 +1,69 @@
 # Mentari CleanWatch (WasteWise Desa Mentari)
 
-A WhatsApp-based rubbish reporting and monitoring prototype for Desa Mentari, Petaling Jaya.
-Residents send a photo to a WhatsApp bot and pick a nearby landmark by number. No app, no login.
-Google Gemini tags the photo, the system scores its health risk, merges duplicate reports,
-spots hotspots and rubbish that comes back after a cleanup, and alerts the JMB/MC on WhatsApp.
-The JMB/MC works through the cases on a local dashboard, closes them with an after-photo,
-and the resident gets a closing message.
+A rubbish reporting and monitoring **prototype** for Desa Mentari, Petaling Jaya.
+Residents report rubbish on WhatsApp: a photo, the nearest landmark's number, YES. No app, no login.
+The system checks the photo, merges duplicate reports, scores the health risk, spots hotspots and
+rubbish that comes back after a cleanup, and alerts the JMB/MC. The JMB/MC acts on the case, closes it
+with an after-photo, and the resident gets a closing message.
 
 MPU3422 Community Service for Planetary Health, Sunway University. Tutorial 11, Group 1.
 Theme 4: Clean Environment Monitoring. SDG 11.6, 3.3 / 3.9, 12.
 
+**This is a dummy prototype.** The phones are on screen, the photo check is simulated, and no message
+leaves the laptop, so it runs with no API keys, no Twilio account and no internet (except the map
+background). The bot, database, rules and messages are real code. Gemini and Twilio can be switched on
+later with keys in `.env` (see [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)).
+
 ```
-Resident (WhatsApp)                         JMB/MC
-   | photo + landmark number + YES             ^  WhatsApp alerts (new case, hotspot)
-   v                                           |
-Twilio sandbox --(ngrok tunnel)--> /whatsapp --+--> bot conversation (4 languages)
-Fake WhatsApp page (no Twilio) --> /chat ------+         |
-Assisted report form (no smartphone) ----------+         v
-                                                  SQLite database  <-- Gemini tag (background)
-                                                         |               duplicate rule
-                                                         |               returned rule (14 days)
-                                                         |               health risk score
-                                                         v               hotspot rule (3 in 7 days)
-                         Live map  ·  Case list (by risk)  ·  Case page (assign / escalate /
-                         correct label / close)  ·  Monthly council report  ·  Booth screen
+ Resident's phone              Case journey (live)                 JMB/MC manager's phone
+ (on screen)                                                       (on screen)
+ photo, place, YES  ──>  Report received                          lock screen
+                         Photo checked (simulated)                   │
+                         Duplicate check                             │
+                         Health risk                                 │
+                         Hotspot check                               │
+                         JMB/MC alerted  ─────────────────────>  WhatsApp alert + buttons
+                         JMB/MC action   <─────────────────────  Assign / Escalate / Mark as cleared
+ lock-screen message <── Cleared and resident told
 ```
 
-## Quick start (about 5 minutes)
+## Quick start
 
 You need Python 3.10 or newer ([python.org](https://www.python.org/downloads/), tick "Add Python to PATH").
 
 ```bash
-# 1. In the project folder, make a virtual environment and install everything
+# in the WasteWiseBot folder
 python -m venv .venv
-.venv\Scripts\activate            # Windows
-# source .venv/bin/activate       # macOS / Linux
+.venv\Scripts\activate            # Windows      (macOS / Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-
-# 2. Settings: copy the example and fill in what you have (everything is optional)
-copy .env.example .env            # Windows
-# cp .env.example .env             # macOS / Linux
-
-# 3. (optional) demo data: 10 cases with a hotspot, a returned case and a duplicate
-python -m core.seed --demo
-
-# 4. Start the app
 python run.py
 ```
 
-Open **http://localhost:8000**. The home page links to every page:
+Open **http://localhost:8000**. The first start fills the database with 10 demo cases.
 
-| Page | URL | What it is |
+| Page | URL | What it shows |
 | --- | --- | --- |
-| Fake WhatsApp | `/dev/fake-whatsapp` | Report like a resident without Twilio. Also the Demo Day backup. Pick "JMB/MC phone" to see alerts. |
-| Live map | `/dashboard/map` | Landmark pins: red = hotspot, orange = open cases, green = clear |
-| Cases | `/dashboard-b/cases` | Sorted by health risk, with filters. Click a case to assign, escalate, correct the label or close it. |
-| Assisted report | `/dashboard/assisted-report` | JMB/MC or a block rep reports for a resident without a smartphone |
-| Monthly report | `/dashboard-b/reports/monthly` | For MBPJ and the JMB/MC. "Save as PDF" prints it. |
-| Booth screen | `/booth` | QR code to join the WhatsApp bot + live map, for Demo Day |
-| Stats (JSON) | `/api/stats` | Success indicators: reports per week, time to clear, recurrence rate... |
+| **Live demo** | `/demo` | The resident's phone, the case's journey and the JMB/MC manager's phone side by side |
+| Map | `/dashboard/map` | A numbered pin per place. Hazard-tape ring = hotspot, orange = open cases, green = clear |
+| Cases | `/dashboard-b/cases` | Every case, highest health risk first, with filters |
+| Case page | `/dashboard-b/cases/WW-0005` | Photos, the journey, health risk and the JMB/MC actions |
+| Assisted report | `/dashboard/assisted-report` | A JMB/MC member reports for a resident without a smartphone |
+| Monthly report | `/dashboard-b/reports/monthly` | For MBPJ and the JMB/MC. "Save as PDF" prints it |
+| Booth | `/booth` | Demo Day screen: QR code + live map |
+| Resident phone only | `/demo/resident` | The chat on its own, for a visitor's phone (start with `python run.py --lan`) |
 
-With no `.env` the app runs fully on the fake WhatsApp page. Add a Gemini key for AI tagging and
-Twilio keys for real WhatsApp: see **[docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)**.
+### Running the live demo (2 minutes)
+
+1. **Resident's phone:** type `hi`, tap a language, tap the clip and pick a sample photo, tap the place, tap **Yes**.
+   The bot answers with the case number, and the phone locks itself a few seconds later.
+2. **Middle:** the case's journey lights up station by station: photo checked, duplicate check, health risk,
+   hotspot check, JMB/MC alerted.
+3. **JMB/MC phone:** the alert arrives on the lock screen. Tap it to open the chat, then tap **Mark as cleared**
+   (or Assign / Escalate first).
+4. **Resident's phone:** the closing message appears on the lock screen. The journey reaches its last station.
+5. Report the same sample photo at the same place again. If the first case is still open, the new report is
+   added to it (duplicate). If it was already cleared, the new case is flagged "came back".
+6. **Start over** (top right) brings back the fresh demo data.
 
 ## Run the tests
 
@@ -69,9 +71,9 @@ Twilio keys for real WhatsApp: see **[docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)*
 python -m pytest
 ```
 
-64 tests cover the bot conversation in all four languages, the duplicate, hotspot and returned rules,
-the risk score, the JMB/MC actions, closing messages, the assisted form, every page, the Twilio
-signature check and privacy (no phone numbers stored). No API keys needed: Gemini and Twilio are faked.
+74 tests cover the live demo and the simulated photo check, the bot conversation in all four languages,
+the duplicate, hotspot and returned rules, the risk score, the JMB/MC actions, closing messages, the assisted
+form, every page, the Twilio signature check and privacy (no phone numbers stored). No API keys needed.
 Darv's `ai_evaluation/test_rules.py` runs as part of it. Results: [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md).
 
 ## How it works
@@ -79,27 +81,34 @@ Darv's `ai_evaluation/test_rules.py` runs as part of it. Results: [docs/TESTING_
 1. **Report.** A resident messages the bot (or a JMB/MC member uses the assisted form). First time only,
    the bot asks for a language: Bahasa Malaysia, English, 中文 or தமிழ். Then: photo, landmark number, YES.
    The bot only takes rubbish reports; anything else gets *"I can only take rubbish reports. Send a photo to start."*
-2. **Tag.** As soon as the photo arrives, Gemini tags it in the background (`ai_evaluation/tagger.py`):
-   illegal dumping, bulky waste, overflowing bin, littering, drain blockage or not rubbish, plus size
-   and visible standing water. If Gemini is sure the photo shows no rubbish, the bot asks for a proper photo.
-   If it is unsure, the report is kept and flagged for the JMB/MC to check.
+2. **Photo check.** As soon as the photo arrives it is checked in the background and gets one of six types
+   (illegal dumping, bulky waste, overflowing bin, littering, drain blockage, not rubbish), a size and
+   whether water is standing. In the prototype this is **simulated** (`core/demo_ai.py`): the four sample
+   photos always get the same answer. With a `GEMINI_API_KEY`, Darv's real Gemini tagger
+   (`ai_evaluation/tagger.py`) is used instead, with the same answer format.
 3. **Rules** (`core/cases.py` runs them in this order):
-   - **Duplicate** (`core/rules.py`): the same photo within 7 days, or the same landmark + same waste type
-     while the first case is still open, within 48 hours, is merged into the first case.
+   - **Duplicate** (`core/rules.py`): the same photo within 7 days, or the same landmark and waste type while
+     the first case is still open and within 48 hours, is added to the first case.
    - **Returned** (`ai_evaluation/recurrence.py`): a new report within 14 days of a cleanup at the same
      landmark gets the status *Returned*.
-   - **Health risk score** (`ai_evaluation/risk.py`): 0-100 from waste type, size, standing water,
-     next to a drain, recent reports and returned, with the reasons shown on the case page.
-   - **Hotspot** (`core/rules.py`): 3 or more cases at one landmark in 7 days (duplicates and
-     not-rubbish don't count). The JMB/MC gets one hotspot alert when it happens.
-4. **Alert.** The JMB/MC gets a WhatsApp alert for each new case (place, type, risk, link).
-5. **Act.** On the case page the JMB/MC can correct the label (the risk is scored again), assign it,
-   escalate it to MBPJ, or close it with an after-photo. Closing also closes the merged duplicates and sends
+   - **Health risk** (`ai_evaluation/risk.py`): 0-100 from waste type, size, standing water, next to a drain,
+     recent reports and returned, with the reasons shown.
+   - **Hotspot** (`core/rules.py`): 3 or more cases at one landmark in 7 days. One hotspot alert when it happens.
+4. **Alert.** The JMB/MC gets a WhatsApp alert with the place, type, risk and a link (on screen in the prototype).
+5. **Act.** The JMB/MC assigns, escalates to MBPJ, corrects the waste type, or clears the case with an
+   after-photo, from the phone buttons or the case page. Clearing also clears the merged reports and sends
    every reporter a closing message in their language.
-6. **Report.** The monthly report gives MBPJ and the JMB/MC the numbers: cases by place, type, status and
-   risk, time to clear, recurrence rate, reports per week and the escalated cases.
+6. **Report.** The monthly report gives MBPJ and the JMB/MC the numbers: time to clear, recurrence, reports per
+   week, places, types, statuses, risk and the escalated cases.
 
 Case statuses: **New, Assigned, Escalated, Returned, Resolved**.
+
+## The look
+
+The interface borrows from the estate itself rather than a generic dashboard kit: the green estate signboard
+(white keyline), concrete grey, complaint slips with a tear-off stub for cases, hazard tape for hotspots, and
+an LRT-style strip map for each case's journey. Type is Barlow / Barlow Semi Condensed (highway-sign lettering),
+stored in `web/static/fonts` so it works offline. Shared styles: `web/static/theme.css` and `dashboard.css`.
 
 ## Privacy and safety
 
@@ -116,29 +125,29 @@ Case statuses: **New, Assigned, Escalated, Returned, Resolved**.
 
 ```
 app.py                  the one app: includes every router below           (tech lead)
-run.py                  python run.py starts it
+run.py                  python run.py starts it (--lan for phones on the same Wi-Fi)
 core/                   tech lead (Stewart)
   config.py               every setting, read from .env
   schema.sql, db.py       SQLite database (docs/DATABASE.md)
   rules.py                duplicate rule and hotspot rule
-  cases.py                create / tag / process / act on cases (the pipeline)
-  notify.py               WhatsApp alerts and closing messages (Twilio or demo inbox)
+  cases.py                create / check / process / act on cases (the pipeline)
+  demo_ai.py              simulated photo check for the prototype
+  demo.py                 live demo screen endpoints (/demo)
+  journey.py              a case's journey, step by step (demo screen and case page)
+  notify.py               alerts and closing messages (on-screen inbox, or Twilio)
   privacy.py              phone number hashing
-  access.py               keeps the dashboard off the tunnel
+  access.py               keeps the dashboard off the internet
   api.py                  JSON endpoints (/api/...)
   seed.py                 loads seed/landmarks.csv, demo data
+web/                    tech lead: the live demo page, shared look (theme.css, dashboard.css, fonts)
 bot_whatsapp/           Naik (bot, Twilio) and Goyu (languages)
   main.py                 the conversation (/chat)
-  whatsapp.py             Twilio webhook (/whatsapp)
+  whatsapp.py             Twilio webhook (/whatsapp), for later
   messages.py             every bot message in BM, English, Chinese and Tamil
-ai_evaluation/          Darv
-  tagger.py               Gemini tagging
-  risk.py                 health risk score
-  recurrence.py           returned-within-14-days rule
-  evaluate.py, labels.csv tagging accuracy test (report.md)
-dashboard_a/            Goyu: fake WhatsApp page, live map, assisted form, booth screen
-dashboard_b/            Michael: case list and detail, closing flow, monthly report
-seed/                   landmarks.csv (Kai Hong to confirm) and the team's sample photos
+ai_evaluation/          Darv: Gemini tagger, health risk score, recurrence rule, accuracy test
+dashboard_a/            Goyu: live map, assisted form, booth screen, the older fake WhatsApp test page
+dashboard_b/            Michael: case list, case page, closing flow, monthly report
+seed/                   landmarks.csv (placeholders) and the team's four sample photos
 tests/                  pytest suite (python -m pytest)
 docs/                   setup guide, database, budget, testing report, integration notes
 data/                   created when the app runs: database and photos (not in git)
@@ -159,7 +168,8 @@ data/                   created when the app runs: database and photos (not in g
 
 ## Working together
 
-- Everyone works on their own branch (`bot-whatsapp`, `dashboard-a`, `dashboard-b`, ...). Only the tech lead merges into `main`.
+- `main` has everything. Pull it before starting: `git checkout main` then `git pull`.
+- Small fixes can go straight to `main`; bigger changes on your own branch, merged by the tech lead.
 - Before pushing: `python -m pytest` must pass.
 - Flag any change to `core/schema.sql` or to another person's module to the tech lead first.
 - Friday integration: the tech lead merges, then runs the tests and the demo script in [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md#demo-day-checklist).

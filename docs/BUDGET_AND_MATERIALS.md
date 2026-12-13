@@ -30,6 +30,7 @@ No cameras, sensors or servers: residents use phones they already have (a key fe
 | google-genai | 3.9 | Apache-2.0 | Gemini tagging |
 | Pillow, pillow-heif | 13.0 / 1.9 | MIT-CMU / BSD-3 | opening and shrinking photos (incl. iPhone HEIC) |
 | qrcode | 8.2 | BSD | booth QR code |
+| Barlow, Barlow Semi Condensed | 5.3 (Fontsource) | SIL Open Font License 1.1 | interface type, stored in `web/static/fonts` |
 | pytest, httpx | 9.1 / 0.29 | MIT / BSD-3 | automated tests |
 | Git + GitHub | - | free plan | version control, one branch per member |
 | ngrok or Cloudflare Tunnel | - | free plan | public HTTPS address for Twilio |
@@ -115,8 +116,9 @@ Meta's [pricing page](https://developers.facebook.com/docs/whatsapp/pricing) has
 | QR code and booth materials | RM 10-20 | RM 10-20 | split by team |
 | **Total** | **RM 50-200** | **RM 132-177** | ~RM 17-22 each (8 members) |
 
-If paid services become unavailable, the demo still runs at **RM 0** with the fake WhatsApp page and manual
-labels (the fallback in the project plan).
+**The Demo Day prototype runs at RM 0 for software**: phones, messages and the photo check are simulated on the
+laptop, so the Gemini and Twilio lines above are only needed if the team connects the real services later. The
+printing lines still apply.
 
 ### Running cost after handover (sustainability)
 

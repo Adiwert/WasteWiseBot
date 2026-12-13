@@ -1,14 +1,14 @@
-
+// Live map (Dashboard A, Goyu). Redrawn for the new look by the tech lead:
+// numbered pins like painted block numbers, a hazard-tape ring for hotspots,
+// and a list of places beside the map.
 
 // ---- Settings -------------------------------------------------------------
 const DATA_URL = "/dashboard/api/map-data";
 const REFRESH_SECONDS = 5;
 
-const COLOURS = {
-    hotspot: "#d93025", // red
-    open: "#f29900",    // orange
-    clear: "#1e8e3e",   // green
-};
+// we use dashboard b's pages instead of building our own
+const CASE_LIST_URL = "/dashboard-b/cases";
+const CASE_PAGE_URL = "/dashboard-b/cases/";
 
 // ---- Make the map ---------------------------------------------------------
 // Start roughly over Desa Mentari; we zoom to fit the pins after the first load.
@@ -29,26 +29,10 @@ const statusText = document.getElementById("status");
 
 // ---- Helpers --------------------------------------------------------------
 
-function pinColour(landmark) {
-    if (landmark.hotspot) return COLOURS.hotspot;
-    if (landmark.open_cases > 0) return COLOURS.open;
-    return COLOURS.clear;
-}
-
-// we use dashboard b's list instead of building our own
-const CASE_LIST_URL = "/dashboard-b/cases";
-const CASE_PAGE_URL = "/dashboard-b/cases/";
-
-function caseLinks(landmark) {
-    let html = "";
-    for (const c of landmark.open_case_list) {
-        html += "<div class='case-row'><a href='" + CASE_PAGE_URL + encodeURIComponent(c.id) + "'>"
-            + escapeHtml(String(c.id)) + "</a> · " + escapeHtml(c.status) + " · " + timeAgo(c.created_at) + "</div>";
-    }
-    if (landmark.open_cases > landmark.open_case_list.length) {
-        html += "<div class='small'>+ " + (landmark.open_cases - landmark.open_case_list.length) + " more</div>";
-    }
-    return html;
+function pinState(landmark) {
+    if (landmark.hotspot) return "hotspot";
+    if (landmark.open_cases > 0) return "open";
+    return "clear";
 }
 
 const TAG_NAMES = {
@@ -65,7 +49,7 @@ function tagName(tag) {
 }
 
 const OWNER_NAMES = {
-    "JMB/MC": "JMB/MC (strata)",
+    "JMB/MC": "the JMB/MC (strata)",
     "MBPJ": "MBPJ (council)",
 };
 
@@ -80,43 +64,6 @@ function timeAgo(isoText) {
     return days + (days === 1 ? " day ago" : " days ago");
 }
 
-function popupText(landmark) {
-    const counts = landmark.status_counts;
-    const owner = OWNER_NAMES[landmark.owner] || landmark.owner;
-
-    let highestRisk = "not scored yet";
-    if (landmark.highest_risk !== null) {
-        highestRisk = landmark.highest_risk + "/100";
-        if (landmark.highest_risk_level) highestRisk += " " + escapeHtml(landmark.highest_risk_level);
-        if (landmark.highest_risk_tag) highestRisk += " (" + escapeHtml(tagName(landmark.highest_risk_tag)) + ")";
-    }
-
-    let title = "<b>" + landmark.number + ". " + escapeHtml(landmark.name) + "</b>";
-    if (landmark.hotspot) title += " <span class='hotspot-tag'>🔴 HOTSPOT</span>";
-    // hotspot rule (core/rules.py): 3+ cases here in the last 7 days
-    const hotspotLine = landmark.hotspot
-        ? "<div class='small'>" + landmark.hotspot_cases + " cases in the last 7 days</div>" : "";
-
-    return "<div class='popup'>"
-        + "<div class='popup-title'>" + title + "</div>"
-        + hotspotLine
-        + "<div>Area owner: " + escapeHtml(owner) + "</div>"
-        + (landmark.near_drain ? "<div class='small'>Next to a drain (higher health risk)</div>" : "")
-        + "<hr>"
-        + "<div><b>Open cases: " + landmark.open_cases + "</b></div>"
-        + "<div class='small'>New: " + counts.New + " · Assigned: " + counts.Assigned
-        + " · Escalated: " + counts.Escalated + " · Returned: " + counts.Returned + "</div>"
-        + caseLinks(landmark)
-        + "<hr>"
-        + "<div>Highest risk: " + highestRisk + "</div>"
-        + "<div>Most reported: " + escapeHtml(landmark.most_reported ? tagName(landmark.most_reported) : "not tagged yet") + "</div>"
-        + "<div>Last report: " + timeAgo(landmark.last_report) + "</div>"
-        + "<hr>"
-        + "<div>Fixed in last 30 days: " + landmark.fixed_last_30_days + "</div>"
-        + "<a class='popup-link' href='" + CASE_LIST_URL + "'>See cases from every place →</a>"
-        + "</div>";
-}
-
 // Stops names with < or & from breaking the popup HTML.
 function escapeHtml(text) {
     const div = document.createElement("div");
@@ -124,53 +71,112 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
+function pinHtml(landmark) {
+    return "<span class='pin " + pinState(landmark) + "'>" + landmark.number + "</span>";
+}
+
+function placeFacts(landmark) {
+    if (landmark.hotspot) return landmark.hotspot_cases + " cases this week, " + landmark.open_cases + " open";
+    if (landmark.open_cases === 1) return "1 open case";
+    if (landmark.open_cases > 1) return landmark.open_cases + " open cases";
+    return "Nothing open";
+}
+
+function popupText(landmark) {
+    const owner = OWNER_NAMES[landmark.owner] || landmark.owner;
+    let html = "<div class='pop'>"
+        + "<div class='pop-head'>" + pinHtml(landmark) + "<b>" + escapeHtml(landmark.name) + "</b></div>";
+
+    // hotspot rule (core/rules.py): 3+ cases here in the last 7 days
+    if (landmark.hotspot) {
+        html += "<p class='pop-tape'>Hotspot: " + landmark.hotspot_cases + " cases in the last 7 days</p>";
+    }
+    html += "<p class='pop-meta'>Cleaned by " + escapeHtml(owner) + "."
+        + (landmark.near_drain ? " Next to a drain, so rubbish here is a bigger health risk." : "")
+        + " Last report " + timeAgo(landmark.last_report) + ".</p>";
+
+    const risk = landmark.highest_risk === null ? "-" : landmark.highest_risk;
+    html += "<dl class='pop-figs'>"
+        + "<div><dt>Open cases</dt><dd>" + landmark.open_cases + "</dd></div>"
+        + "<div><dt>Highest risk</dt><dd>" + risk + "</dd></div>"
+        + "<div><dt>Cleared, 30 days</dt><dd>" + landmark.fixed_last_30_days + "</dd></div>"
+        + "</dl>";
+
+    if (landmark.open_case_list.length) {
+        html += "<ul class='pop-cases'>";
+        for (const c of landmark.open_case_list) {
+            html += "<li><a href='" + CASE_PAGE_URL + encodeURIComponent(c.id) + "'>" + escapeHtml(String(c.id)) + "</a>"
+                + "<span class='tag tag-" + escapeHtml(c.status) + "'>" + escapeHtml(c.status) + "</span>"
+                + "<span class='ago'>" + timeAgo(c.created_at) + "</span></li>";
+        }
+        html += "</ul>";
+    }
+    if (landmark.most_reported) {
+        html += "<p class='pop-meta'>Most reported here: " + escapeHtml(tagName(landmark.most_reported)) + "</p>";
+    }
+    html += "<p><a class='pop-link' href='" + CASE_LIST_URL + "?place=" + landmark.id + "'>Open this place's cases</a></p></div>";
+    return html;
+}
+
 // ---- Draw or update the pins ----------------------------------------------
 
-// the little "1 = Block A" key in the corner, so the pin numbers make sense
 function fillPlaceList(landmarks) {
     const list = document.getElementById("place-list");
     list.innerHTML = "";
     for (const landmark of landmarks) {
-        const row = document.createElement("div");
-        row.innerHTML = "<span class='place-num'>" + landmark.number + "</span> " + escapeHtml(landmark.name);
-        list.appendChild(row);
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.innerHTML = pinHtml(landmark)
+            + "<span><span class='name'>" + escapeHtml(landmark.name) + "</span>"
+            + "<span class='facts'>" + escapeHtml(placeFacts(landmark)) + "</span></span>";
+        button.addEventListener("click", () => {
+            map.setView([landmark.lat, landmark.lng], Math.max(map.getZoom(), 17));
+            pins[landmark.id].openPopup();
+        });
+        item.appendChild(button);
+        list.appendChild(item);
     }
 }
 
 function drawPins(landmarks) {
     for (const landmark of landmarks) {
-        const colour = pinColour(landmark);
-        // Hotspots are bigger; more open cases = slightly bigger pin.
-        const size = landmark.hotspot ? 20 : 12 + Math.min(landmark.open_cases, 4) * 2;
+        const size = landmark.hotspot ? 46 : 36;
+        const icon = L.divIcon({
+            className: "pin-wrap",
+            html: pinHtml(landmark),
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+            popupAnchor: [0, -size / 2],
+        });
 
         let pin = pins[landmark.id];
         if (!pin) {
-            // First time we see this landmark: make a new round pin.
-            pin = L.circleMarker([landmark.lat, landmark.lng]).addTo(map);
+            // First time we see this landmark: make a new pin.
+            pin = L.marker([landmark.lat, landmark.lng], {
+                icon: icon,
+                title: landmark.number + ". " + landmark.name,
+                riseOnHover: true,
+            }).addTo(map);
             pin.bindPopup("");
-            // Show the landmark number in the middle of the pin, always visible.
-            pin.bindTooltip("", { permanent: true, direction: "center", className: "pin-label" });
             pins[landmark.id] = pin;
+        } else if (pin.lastState !== pinState(landmark) + landmark.hotspot) {
+            pin.setIcon(icon);
         }
-
-        // Update the pin with the newest data.
-        pin.setStyle({ color: "white", weight: 2, fillColor: colour, fillOpacity: 0.95 });
-        pin.setRadius(size);
-        pin.setTooltipContent(String(landmark.number));
-        pin.setPopupContent(popupText(landmark));
+        pin.lastState = pinState(landmark) + landmark.hotspot;
+        if (!pin.isPopupOpen()) pin.setPopupContent(popupText(landmark));
     }
 
     // On the first load, zoom the map so every pin fits on screen.
     if (firstLoad && landmarks.length > 0) {
         const bounds = L.latLngBounds(landmarks.map(l => [l.lat, l.lng]));
-        // extra room on the left so no pin hides under the legend box (bottom-left corner)
-        map.fitBounds(bounds, { paddingTopLeft: [260, 40], paddingBottomRight: [40, 40] });
+        map.fitBounds(bounds, { padding: [60, 60] });
         firstLoad = false;
-        fillPlaceList(landmarks);
     }
+    fillPlaceList(landmarks);
 }
 
-// ---- Ask the server for new data 
+// ---- Ask the server for new data ------------------------------------------
 
 async function refresh() {
     try {
@@ -180,14 +186,17 @@ async function refresh() {
         drawPins(landmarks);
 
         const totalOpen = landmarks.reduce((sum, l) => sum + l.open_cases, 0);
-        statusText.textContent = totalOpen + " open cases · updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const hotspots = landmarks.filter((l) => l.hotspot).length;
+        statusText.textContent = totalOpen + " open cases at " + landmarks.length + " places"
+            + (hotspots ? ", " + hotspots + (hotspots === 1 ? " hotspot" : " hotspots") : "")
+            + ". Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".";
         statusText.classList.remove("error");
     } catch (error) {
         // Keep showing the old pins, just warn that the update failed.
-        statusText.textContent = "Can't reach server - retrying...";
+        statusText.textContent = "Can't reach the app. Trying again every 5 seconds.";
         statusText.classList.add("error");
     }
 }
 
-refresh();                                    
-setInterval(refresh, REFRESH_SECONDS * 1000); 
+refresh();
+setInterval(refresh, REFRESH_SECONDS * 1000);

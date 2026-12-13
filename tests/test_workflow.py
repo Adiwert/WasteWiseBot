@@ -160,7 +160,7 @@ def test_slow_gemini_tag_arrives_after_the_reply(client, gemini, monkeypatch):
 
 def test_ai_off_still_saves_reports(client, monkeypatch):
     monkeypatch.setattr(cases, "tagger_override", None)
-    monkeypatch.setattr(cases.config, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(cases.config, "AI_TAGGING", "off")
     assert "WW-0001" in report(client)
     case = cases.get_case(1)
     assert case["ai_tag"] is None and case["processed_at"] and case["needs_check"]
