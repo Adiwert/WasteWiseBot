@@ -93,10 +93,15 @@ function popupText(landmark) {
 
     let title = "<b>" + landmark.number + ". " + escapeHtml(landmark.name) + "</b>";
     if (landmark.hotspot) title += " <span class='hotspot-tag'>🔴 HOTSPOT</span>";
+    // hotspot rule (core/rules.py): 3+ cases here in the last 7 days
+    const hotspotLine = landmark.hotspot
+        ? "<div class='small'>" + landmark.hotspot_cases + " cases in the last 7 days</div>" : "";
 
     return "<div class='popup'>"
         + "<div class='popup-title'>" + title + "</div>"
+        + hotspotLine
         + "<div>Area owner: " + escapeHtml(owner) + "</div>"
+        + (landmark.near_drain ? "<div class='small'>Next to a drain (higher health risk)</div>" : "")
         + "<hr>"
         + "<div><b>Open cases: " + landmark.open_cases + "</b></div>"
         + "<div class='small'>New: " + counts.New + " · Assigned: " + counts.Assigned
@@ -158,7 +163,8 @@ function drawPins(landmarks) {
     // On the first load, zoom the map so every pin fits on screen.
     if (firstLoad && landmarks.length > 0) {
         const bounds = L.latLngBounds(landmarks.map(l => [l.lat, l.lng]));
-        map.fitBounds(bounds, { padding: [40, 40] });
+        // extra room on the left so no pin hides under the legend box (bottom-left corner)
+        map.fitBounds(bounds, { paddingTopLeft: [260, 40], paddingBottomRight: [40, 40] });
         firstLoad = false;
         fillPlaceList(landmarks);
     }

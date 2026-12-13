@@ -1,228 +1,204 @@
+"""
+bot_whatsapp/main.py - the WasteWise bot conversation.
 
-from fastapi import FastAPI, Form, File, UploadFile
-from pathlib import Path
-from datetime import datetime
-from uuid import uuid4
-import json
+Owners: bot and WhatsApp (Naik) wrote the conversation; Dashboard A (Goyu) added the
+languages and the Gemini step; the tech lead (Stewart) moved storage to the SQLite
+database and added the not-rubbish check, pending updates and the JMB/MC "status" reply.
+
+One function, handle_message(), runs the whole conversation. Two doors lead to it:
+    POST /chat       the fake WhatsApp page and local testing (this file)
+    POST /whatsapp   real WhatsApp through Twilio (bot_whatsapp/whatsapp.py)
+
+Conversation (one report):
+    choose language (first time only) -> photo -> landmark number -> YES / NO -> saved
+    "cancel" at any time stops; "0" brings back the language menu; a new photo starts over.
+
+The bot only takes rubbish reports (WhatsApp does not allow general chatbots), so
+anything else gets the "I can only take rubbish reports" reply.
+"""
+
 import threading
+from concurrent.futures import TimeoutError as FutureTimeout
+
+from fastapi import APIRouter, File, Form, UploadFile
 
 from bot_whatsapp.messages import (
     CANCEL_WORDS, GREETING_WORDS, LANGUAGE_CODES, LANGUAGE_MENU, LANGUAGE_WORDS,
     MESSAGES, NO_WORDS, YES_WORDS,
 )
+from core import cases, config, notify, privacy
 
-app = FastAPI(title="WasteWise Desa Mentari")
+router = APIRouter()
 
-# Temporary landmarks for testing
-LANDMARKS = {
-    "1": "Block A",
-    "2": "Block B",
-    "3": "Playground",
-    "4": "Main Entrance",
-    "5": "Community Hall",
-    "6": "Waste Collection Area"
-}
-
-# Create folders for photos and reports
-BASE_DIR = Path(__file__).resolve().parent
-PHOTO_DIR = BASE_DIR / "photos"
-REPORT_DIR = BASE_DIR / "reports"
-
-PHOTO_DIR.mkdir(exist_ok=True)
-REPORT_DIR.mkdir(exist_ok=True)
-
-# Store each user's conversation progress
+# Each person's place in the conversation, in memory, keyed by the anonymous hash
+# (not the phone number). A half-finished report is lost if the server restarts.
 sessions = {}
+_user_locks = {}            # one lock per person, so two quick messages from one phone run in order
+_locks_lock = threading.Lock()
 
-# each number's chosen language ("en", "ms" or "zh"), kept even after a report is done
-languages = {}
-
-
-def text(user_id, key, **values):
-    language = languages.get(user_id, "en")
-    return MESSAGES[key][language].format(**values)
+# How long to wait for Gemini when the resident says YES (Twilio gives us 15 seconds).
+WAIT_FOR_TAG_SECONDS = 4
 
 
-# added by dashboard a to plug in gemini.
-# runs in the background after the reply is sent, then adds the ai's answer to the saved report
-def tag_report(report_path, photo_data):
-    from ai_evaluation.tagger import tag_image_bytes
-    from ai_evaluation.risk import risk_score, NICE_NAMES
-
-    tag = tag_image_bytes(photo_data)
-    risk = risk_score(tag)
-
-    report = json.loads(report_path.read_text(encoding="utf-8"))
-    report["ai_tag"] = tag["label"]
-    report["ai_confidence"] = tag["confidence"]
-    report["ai_reason"] = tag["reason"]
-    report["needs_review"] = tag["needs_review"]
-    report["size"] = tag["size"]
-    report["standing_water"] = tag["standing_water"]
-    report["risk_score"] = risk["score"]
-    report["risk_level"] = risk["level"]
-    if tag["label"] in NICE_NAMES:
-        report["waste_type"] = NICE_NAMES[tag["label"]]
-    report_path.write_text(json.dumps(report, indent=4), encoding="utf-8")
+def text(language, key, **values):
+    messages = MESSAGES[key]
+    return messages.get(language or "en", messages["en"]).format(**values)
 
 
-@app.get("/")
-def home():
-    return {
-        "project": "WasteWise Desa Mentari",
-        "status": "Online",
-        "message": "Welcome to WasteWise Chatbot!"
-    }
+def landmark_menu():
+    return "\n".join(f"{l['number']}. {l['name']}" for l in cases.get_landmarks())
 
 
-@app.post("/chat")
-def chat(
-    user_id: str = Form("test-user"),
-    message: str = Form(""),
-    photo: UploadFile | None = File(None)
-):
+def confident_not_rubbish(tag_future):
+    """True when Gemini has finished and is sure the photo shows no rubbish problem.
+    If Gemini is unsure (needs_review) we take the report and let the JMB/MC decide."""
+    if tag_future is None or not tag_future.done():
+        return False
+    tag = tag_future.result()
+    return tag.get("label") == "not_rubbish" and not tag.get("needs_review")
 
-    message = message.strip().lower()
 
-    # ask for a language once per number, then remember it
-    if user_id not in languages:
-        if message in LANGUAGE_CODES:
-            languages[user_id] = LANGUAGE_CODES[message]
-            return {"reply": text(user_id, "welcome")}
-        return {"reply": LANGUAGE_MENU}
+def check_photo(photo_data):
+    """None if the photo is fine, otherwise the message key to reply with."""
+    if len(photo_data) > config.MAX_PHOTO_BYTES:
+        return "photo_too_large"
+    if cases.photo_extension(photo_data) not in (".jpg", ".png"):
+        return "wrong_photo_type"
+    return None
 
-    if message in LANGUAGE_WORDS:
-        languages.pop(user_id, None)
-        sessions.pop(user_id, None)
-        return {"reply": LANGUAGE_MENU}
 
-    # Create a new conversation
-    if user_id not in sessions:
-        sessions[user_id] = {
-            "stage": "waiting_photo"
-        }
+def jmb_summary():
+    open_cases = cases.list_cases()
+    open_cases = [c for c in open_cases if c["is_open"]]
+    high = sum(1 for c in open_cases if c["risk_level"] == "High")
+    landmarks = {l["id"]: l["name"] for l in cases.get_landmarks(active_only=False)}
+    spots = ", ".join(f"{landmarks.get(lid, lid)} ({n})" for lid, n in cases.current_hotspots().items()) or "none"
+    return (f"WasteWise status\nOpen cases: {len(open_cases)} ({high} high risk)\n"
+            f"Hotspots (last {config.HOTSPOT_WINDOW_DAYS} days): {spots}\n"
+            f"Dashboard: {config.DASHBOARD_URL}/dashboard-b/cases\n\n"
+            "Alerts stay on while this phone messages the bot at least once every 24 hours.")
 
-    session = sessions[user_id]
+
+def handle_message(sender, message="", photo_data=None, source="whatsapp"):
+    """Run one step of the conversation and return the reply text."""
+    reporter_hash = privacy.remember(sender)
+    with _locks_lock:
+        user_lock = _user_locks.setdefault(reporter_hash, threading.Lock())
+    with user_lock:
+        reply = _converse(sender, reporter_hash, (message or "").strip(), photo_data, source)
+    # Closing messages we couldn't send earlier (e.g. more than 24 hours since they wrote)
+    pending = notify.take_pending(reporter_hash)
+    return "\n\n".join(pending + [reply]) if pending else reply
+
+
+def _converse(sender, reporter_hash, message, photo_data, source):
+    lower = message.lower()
+    language = cases.get_language(reporter_hash)
+    session = sessions.get(reporter_hash)
+
+    # The JMB/MC phone can ask for a quick summary (and keep Twilio's 24-hour window open).
+    if lower == "status" and notify.is_jmb_number(sender):
+        return jmb_summary()
+
+    # Ask for a language once per number, then remember it (in the database, by hash).
+    if language is None or (session and session["stage"] == "choosing_language"):
+        session = session or {}
+        if lower in LANGUAGE_CODES:
+            language = LANGUAGE_CODES[lower]
+            cases.set_language(reporter_hash, language)
+            if session.get("photo_data"):
+                # They sent a photo before choosing a language: carry on with it.
+                session["stage"] = "waiting_location"
+                sessions[reporter_hash] = session
+                return text(language, "photo_received", locations=landmark_menu())
+            sessions.pop(reporter_hash, None)
+            return text(language, "welcome")
+        session["stage"] = "choosing_language"
+        if photo_data is not None and check_photo(photo_data) is None:
+            session["photo_data"] = photo_data
+            session["tag_future"] = cases.start_tagging(photo_data)
+        sessions[reporter_hash] = session
+        return LANGUAGE_MENU
+
+    if lower in LANGUAGE_WORDS:
+        sessions[reporter_hash] = {"stage": "choosing_language"}
+        return LANGUAGE_MENU
+
+    cases.touch_reporter(reporter_hash)
 
     # Cancel a report
-    if message in CANCEL_WORDS:
-        sessions.pop(user_id, None)
-        return {"reply": text(user_id, "cancelled")}
+    if lower in CANCEL_WORDS:
+        sessions.pop(reporter_hash, None)
+        return text(language, "cancelled")
 
-    # STAGE 1: Receive a waste photo
+    # A photo at any point starts a new report
+    if photo_data is not None:
+        problem = check_photo(photo_data)
+        if problem:
+            return text(language, problem)
+        sessions[reporter_hash] = {"stage": "waiting_location", "photo_data": photo_data,
+                                   "tag_future": cases.start_tagging(photo_data)}
+        return text(language, "photo_received", locations=landmark_menu())
+
+    if session is None:
+        session = sessions[reporter_hash] = {"stage": "waiting_photo"}
+
+    # STAGE 1: waiting for a waste photo
     if session["stage"] == "waiting_photo":
+        if lower in GREETING_WORDS:
+            return text(language, "welcome")
+        return text(language, "off_topic")
 
-        if photo and photo.filename:
-
-            photo_data = photo.file.read(
-                5 * 1024 * 1024 + 1
-            )
-
-            if len(photo_data) > 5 * 1024 * 1024:
-                return {"reply": text(user_id, "photo_too_large")}
-
-            if photo_data.startswith(b"\xff\xd8\xff"):
-                extension = ".jpg"
-            elif photo_data.startswith(b"\x89PNG\r\n\x1a\n"):
-                extension = ".png"
-            else:
-                return {"reply": text(user_id, "wrong_photo_type")}
-
-            session["photo_data"] = photo_data
-            session["extension"] = extension
-            session["stage"] = "waiting_location"
-
-            locations = "\n".join(
-                f"{number}. {name}"
-                for number, name in LANDMARKS.items()
-            )
-
-            return {"reply": text(user_id, "photo_received", locations=locations)}
-
-        if message in GREETING_WORDS:
-            return {"reply": text(user_id, "welcome")}
-
-        return {"reply": text(user_id, "off_topic")}
-
-    # STAGE 2: Select a landmark
+    # STAGE 2: select a landmark
     if session["stage"] == "waiting_location":
-
-        if message not in LANDMARKS:
-            return {"reply": text(user_id, "invalid_location", last=len(LANDMARKS))}
-
-        session["location"] = LANDMARKS[message]
+        landmark = cases.landmark_by_number(lower)
+        if landmark is None:
+            return text(language, "invalid_location", last=len(cases.get_landmarks()))
+        if confident_not_rubbish(session.get("tag_future")):
+            sessions.pop(reporter_hash, None)
+            return text(language, "not_rubbish")
+        session["landmark"] = landmark
         session["stage"] = "waiting_confirmation"
+        return text(language, "confirm", location=landmark["name"])
 
-        return {"reply": text(user_id, "confirm", location=session["location"])}
-
-    # STAGE 3: Confirm the report
+    # STAGE 3: confirm the report
     if session["stage"] == "waiting_confirmation":
+        if lower in NO_WORDS:
+            sessions.pop(reporter_hash, None)
+            return text(language, "cancelled_at_confirm")
 
-        if message in NO_WORDS:
-            sessions.pop(user_id, None)
-            return {"reply": text(user_id, "cancelled_at_confirm")}
+        if lower in YES_WORDS:
+            future = session.get("tag_future")
+            if future is not None and not future.done():
+                try:
+                    future.result(timeout=WAIT_FOR_TAG_SECONDS)
+                except FutureTimeout:
+                    pass  # still tagging: save now, the tag is added in the background
+            if confident_not_rubbish(future):
+                sessions.pop(reporter_hash, None)
+                return text(language, "not_rubbish")
 
-        if message in YES_WORDS:
+            case = cases.create_report(
+                source=source, landmark_id=session["landmark"]["id"], photo_bytes=session["photo_data"],
+                reporter_hash=reporter_hash, language=language, tag_future=future)
+            sessions.pop(reporter_hash, None)
+            return text(language, "submitted", report_id=case["ref"], location=session["landmark"]["name"])
 
-            report_id = "WW-" + uuid4().hex[:12].upper()
+        return text(language, "ask_yes_no")
 
-            photo_name = (
-                report_id + session["extension"]
-            )
-
-            photo_path = PHOTO_DIR / photo_name
-
-            photo_path.write_bytes(
-                session["photo_data"]
-            )
-
-            report = {
-                "report_id": report_id,
-                "location": session["location"],
-                "photo": photo_name,
-                "status": "New",
-                "date": datetime.now().astimezone().isoformat(),
-                "language": languages.get(user_id, "en")
-            }
-
-            report_path = REPORT_DIR / (
-                report_id + ".json"
-            )
-
-            report_path.write_text(
-                json.dumps(report, indent=4),
-                encoding="utf-8"
-            )
-
-            # added by dashboard a: let gemini tag it without making the resident wait
-            threading.Thread(
-                target=tag_report, args=(report_path, session["photo_data"]), daemon=True
-            ).start()
-
-            sessions.pop(user_id, None)
-
-            return {
-                "reply": text(user_id, "submitted", report_id=report_id, location=report["location"]),
-                "report": report
-            }
-
-        return {"reply": text(user_id, "ask_yes_no")}
+    sessions.pop(reporter_hash, None)
+    return text(language, "off_topic")
 
 
-# View all submitted reports for local testing
-@app.get("/reports")
-def get_reports():
+# ---- The fake WhatsApp page talks to the bot here ---------------------------
 
-    reports = []
-
-    for file in sorted(REPORT_DIR.glob("*.json")):
-        report = json.loads(
-            file.read_text(encoding="utf-8")
-        )
-
-        reports.append(report)
-
-    return {
-        "total_reports": len(reports),
-        "reports": reports
-    }
+@router.post("/chat")
+def chat(
+    user_id: str = Form("whatsapp:+60100000001"),
+    message: str = Form(""),
+    photo: UploadFile | None = File(None),
+):
+    photo_data = None
+    if photo is not None and photo.filename:
+        photo_data = photo.file.read(config.MAX_PHOTO_BYTES + 1)
+    return {"reply": handle_message(user_id, message, photo_data, source="fake")}

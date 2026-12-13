@@ -1,0 +1,19 @@
+# Everything WasteWise needs. Install once with:  pip install -r requirements.txt
+# web app
+fastapi
+uvicorn
+python-multipart
+python-dotenv
+# whatsapp (twilio)
+twilio
+requests
+# ai tagging (gemini) and photos
+google-genai
+pydantic
+pillow
+pillow-heif
+# booth qr code
+qrcode
+# tests
+pytest
+httpx

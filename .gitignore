@@ -1,0 +1,24 @@
+# secrets: API keys live in .env only and never go to GitHub
+.env
+.env.txt
+*.env
+!.env.example
+
+# everything the app writes (database, report photos, fake uploads)
+data/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Darv's test photos (may show faces or car plates: keep them off GitHub)
+/photos/

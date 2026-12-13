@@ -1,26 +1,31 @@
 # all of dashboard a's pages and apis live here.
-# the tech lead can plug them into the main app with:
+# the tech lead plugs them into the main app (app.py) with:
 #     from dashboard_a.routes import router as dashboard_a_router
 #     app.include_router(dashboard_a_router)
+#
+# integration changes (tech lead): reports now go into the sqlite database through
+# core/cases.py, hotspots come from the real rule, the temp echo webhook is replaced by
+# a fake twilio webhook that talks to the real bot, the fake whatsapp page can show
+# alerts and closing messages (fake inbox), and there is a booth page with the qr code.
 
-import json
 import os
-import threading
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 from html import escape
+from io import BytesIO
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 
+from core import cases, config, notify
 from dashboard_a import data
 
 router = APIRouter()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+# photos sent from the fake page in twilio mode (kept out of git, in data/)
+UPLOAD_DIR = str(config.DATA_DIR / "fake_uploads")
 
 ALLOWED_TYPES = {
     "image/jpeg": ".jpg",
@@ -51,6 +56,22 @@ def fake_whatsapp_page():
     return FileResponse(os.path.join(STATIC_DIR, "fake_whatsapp.html"))
 
 
+@router.get("/dev/fake-numbers")
+def fake_numbers():
+    # the numbers in the "from" menu, plus the pretend jmb/mc phone that gets the alerts
+    residents = [f"whatsapp:+6010000000{n}" for n in range(1, 6)]
+    return {"residents": residents, "jmb": config.DEMO_JMB_NUMBER}
+
+
+@router.get("/dev/fake-inbox")
+def fake_inbox(number: str, after: int = 0):
+    # messages the system sent to this fake number on its own (alerts, closing messages).
+    # the page asks every few seconds and shows new ones as bot bubbles
+    if not number.startswith(config.DEMO_NUMBER_PREFIX):
+        raise HTTPException(status_code=400, detail="Only fake numbers have an inbox here.")
+    return {"messages": notify.inbox(number, after), "latest": notify.latest_id()}
+
+
 @router.post("/dev/fake-upload")
 async def fake_upload(request: Request, photo: UploadFile = File(...)):
     # twilio hands the bot a link to the photo, so in twilio mode we save it here and pass the link on
@@ -58,6 +79,7 @@ async def fake_upload(request: Request, photo: UploadFile = File(...)):
     if extension is None:
         return Response("Only JPG, PNG or WEBP photos are allowed.", status_code=400)
 
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
     filename = uuid.uuid4().hex + extension
     with open(os.path.join(UPLOAD_DIR, filename), "wb") as f:
         f.write(await photo.read())
@@ -71,21 +93,25 @@ def uploaded_photo(filename: str):
     return FileResponse(safe_file(UPLOAD_DIR, filename))
 
 
-# stand-in bot for twilio mode. bin it once the real bot speaks twilio
-@router.post("/dev/temp-echo-webhook")
-def temp_echo_webhook(
+# twilio mode of the fake page: sends the same form fields twilio sends and gets twiml back,
+# but talks to the real bot (replaces the old temp echo webhook).
+# no signature check, so it only works on the laptop (see core/access.py)
+@router.post("/dev/fake-twilio-webhook")
+def fake_twilio_webhook(
     From: str = Form(...),
     Body: str = Form(""),
     NumMedia: int = Form(0),
     MediaUrl0: str = Form(None),
     MediaContentType0: str = Form(None),
 ):
-    if NumMedia > 0:
-        reply = f"[TEMP ECHO] Got photo ({MediaContentType0}). Reply a landmark number."
-    elif Body.strip():
-        reply = f'[TEMP ECHO] You said: "{Body}" (from {From})'
-    else:
-        reply = "[TEMP ECHO] Empty message."
+    from bot_whatsapp.main import handle_message
+
+    photo_data = None
+    if NumMedia > 0 and MediaUrl0:
+        photo_path = safe_file(UPLOAD_DIR, os.path.basename(MediaUrl0))
+        with open(photo_path, "rb") as f:
+            photo_data = f.read()
+    reply = handle_message(From, Body, photo_data, source="fake")
 
     twiml = f"<?xml version='1.0' encoding='UTF-8'?><Response><Message>{escape(reply)}</Message></Response>"
     return Response(content=twiml, media_type="application/xml")
@@ -105,10 +131,10 @@ def case_tag(case):
     return tag
 
 
-def landmark_summary(landmark, all_cases, hotspot_ids):
+def landmark_summary(landmark, all_cases, hotspot_counts):
     all_reports = [c for c in all_cases if c["landmark_id"] == landmark["id"]]
-    cases = [c for c in all_reports if c["duplicate_of"] is None]
-    open_cases = [c for c in cases if c["status"] in OPEN_STATUSES]
+    cases_here = [c for c in all_reports if c["duplicate_of"] is None]
+    open_cases = [c for c in cases_here if c["status"] in OPEN_STATUSES]
 
     status_counts = {}
     for status in ["New", "Assigned", "Escalated", "Returned"]:
@@ -136,9 +162,9 @@ def landmark_summary(landmark, all_cases, hotspot_ids):
         if case["created_at"] and (last_report is None or case["created_at"] > last_report):
             last_report = case["created_at"]
 
-    thirty_days_ago = (datetime.now() - timedelta(days=30)).isoformat(timespec="minutes")
+    thirty_days_ago = (config.now() - timedelta(days=30)).isoformat(timespec="minutes")
     fixed_last_30_days = len([
-        c for c in cases
+        c for c in cases_here
         if c["status"] == "Resolved" and c["resolved_at"] and c["resolved_at"] >= thirty_days_ago
     ])
 
@@ -149,8 +175,10 @@ def landmark_summary(landmark, all_cases, hotspot_ids):
         "lat": landmark["lat"],
         "lng": landmark["lng"],
         "owner": landmark["owner"],
+        "near_drain": bool(landmark["near_drain"]),
         "open_cases": len(open_cases),
-        "hotspot": landmark["id"] in hotspot_ids,
+        "hotspot": landmark["id"] in hotspot_counts,
+        "hotspot_cases": hotspot_counts.get(landmark["id"], 0),
         "status_counts": status_counts,
         "highest_risk": highest_risk,
         "highest_risk_level": highest_risk_level,
@@ -171,26 +199,14 @@ def newest_open_cases(open_cases, how_many=5):
 @router.get("/dashboard/api/map-data")
 def map_data():
     all_cases = data.get_cases()
-    hotspot_ids = data.get_hotspot_landmark_ids()
-    return [landmark_summary(landmark, all_cases, hotspot_ids) for landmark in data.get_landmarks()]
+    hotspot_counts = data.get_hotspot_counts()
+    return [landmark_summary(landmark, all_cases, hotspot_counts) for landmark in data.get_landmarks()]
 
 
 # ---- assisted report form ----
 # for a jmb/mc member or block rep reporting on behalf of a resident without a smartphone.
-# saves the report the same way the bot does, so the map and dashboard b pick it up
-
-BOT_DIR = os.path.join(os.path.dirname(BASE_DIR), "bot_whatsapp")
-BOT_REPORT_DIR = os.path.join(BOT_DIR, "reports")
-BOT_PHOTO_DIR = os.path.join(BOT_DIR, "photos")
-NO_PHOTO_FILE = "assisted_no_photo.svg"
-
-# dashboard b always shows a photo, so reports without one get this little picture instead
-NO_PHOTO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400">
-<rect width="800" height="400" fill="#e8eaed"/>
-<text x="400" y="190" font-family="Arial" font-size="34" fill="#5f6368" text-anchor="middle">No photo</text>
-<text x="400" y="240" font-family="Arial" font-size="22" fill="#80868b" text-anchor="middle">reported for a resident</text>
-</svg>"""
-
+# saves the report through core/cases.py like the bot does, so it gets the same
+# gemini tag, duplicate check, risk score and alerts.
 
 @router.get("/dashboard/assisted-report")
 def assisted_report_page():
@@ -213,46 +229,57 @@ async def assisted_report(
     if len(description) > 500:
         raise HTTPException(status_code=400, detail="Description must be under 500 characters.")
 
-    os.makedirs(BOT_REPORT_DIR, exist_ok=True)
-    os.makedirs(BOT_PHOTO_DIR, exist_ok=True)
-
-    report_id = "WW-" + uuid.uuid4().hex[:12].upper()
     photo_data = None
-
     if photo is not None and photo.filename:
-        extension = ALLOWED_TYPES.get(photo.content_type)
-        if extension is None:
+        if ALLOWED_TYPES.get(photo.content_type) is None:
             raise HTTPException(status_code=400, detail="Only JPG, PNG or WEBP photos are allowed.")
         photo_data = await photo.read()
-        if len(photo_data) > 5 * 1024 * 1024:
+        if len(photo_data) > config.MAX_PHOTO_BYTES:
             raise HTTPException(status_code=400, detail="Photo too large. Maximum size is 5 MB.")
-        photo_name = report_id + extension
-        with open(os.path.join(BOT_PHOTO_DIR, photo_name), "wb") as f:
-            f.write(photo_data)
-    else:
-        photo_name = NO_PHOTO_FILE
-        no_photo_path = os.path.join(BOT_PHOTO_DIR, NO_PHOTO_FILE)
-        if not os.path.isfile(no_photo_path):
-            with open(no_photo_path, "w", encoding="utf-8") as f:
-                f.write(NO_PHOTO_SVG)
 
-    report = {
-        "report_id": report_id,
-        "location": landmark["name"],
-        "photo": photo_name,
-        "status": "New",
-        "date": datetime.now().astimezone().isoformat(),
-        "source": "assisted",
-        "description": description,
-    }
-    report_path = os.path.join(BOT_REPORT_DIR, report_id + ".json")
-    with open(report_path, "w", encoding="utf-8") as f:
-        json.dump(report, f, indent=4)
+    try:
+        case = cases.create_report(source="assisted", landmark_id=landmark["id"],
+                                   photo_bytes=photo_data, description=description)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
-    # same gemini step the bot uses, so assisted reports get tagged too
-    if photo_data:
-        from pathlib import Path
-        from bot_whatsapp.main import tag_report
-        threading.Thread(target=tag_report, args=(Path(report_path), photo_data), daemon=True).start()
+    return {"report_id": case["ref"], "location": landmark["name"], "has_photo": photo_data is not None,
+            "ai_on": cases.ai_available()}
 
-    return {"report_id": report_id, "location": landmark["name"], "has_photo": photo_data is not None}
+
+# ---- booth page (demo day) ----
+# big qr code: visitors scan it, join the twilio sandbox, send a photo and watch it appear on the map
+
+@router.get("/booth")
+def booth_page():
+    return FileResponse(os.path.join(STATIC_DIR, "booth.html"))
+
+
+def sandbox_link():
+    number = config.TWILIO_WHATSAPP_FROM.replace("whatsapp:", "").replace("+", "")
+    join = config.TWILIO_SANDBOX_JOIN_CODE
+    if join and not join.lower().startswith("join "):
+        join = "join " + join
+    if not join:
+        return None
+    return f"https://wa.me/{number}?text={join.replace(' ', '%20')}"
+
+
+@router.get("/booth/info")
+def booth_info():
+    return {"link": sandbox_link(), "join_text": config.TWILIO_SANDBOX_JOIN_CODE,
+            "number": config.TWILIO_WHATSAPP_FROM.replace("whatsapp:", "")}
+
+
+@router.get("/booth/qr.svg")
+def booth_qr():
+    link = sandbox_link()
+    if link is None:
+        raise HTTPException(status_code=404, detail="Set TWILIO_SANDBOX_JOIN_CODE in .env")
+    import qrcode
+    import qrcode.image.svg
+
+    image = qrcode.make(link, image_factory=qrcode.image.svg.SvgPathImage, box_size=20, border=2)
+    out = BytesIO()
+    image.save(out)
+    return Response(out.getvalue(), media_type="image/svg+xml")

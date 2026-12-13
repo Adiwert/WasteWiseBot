@@ -1,12 +1,18 @@
 // fake whatsapp page, so we can test the bot without real whatsapp or twilio
 
-// "bot" talks to the bot the way it works right now (/chat).
-// once the bot speaks twilio, switch this to "twilio" and set the webhook link below
+// "bot" talks to the bot directly (/chat).
+// "twilio" sends the same form fields twilio sends and reads the twiml reply, through
+// /dev/fake-twilio-webhook (the real bot, minus twilio's signature check)
 const MODE = "bot";
 
 const BOT_CHAT_URL = "/chat";
-const TWILIO_WEBHOOK_URL = "/dev/temp-echo-webhook";
+const TWILIO_WEBHOOK_URL = "/dev/fake-twilio-webhook";
 const UPLOAD_URL = "/dev/fake-upload";
+
+// messages the system sends on its own (jmb/mc alerts, closing messages) land in a fake inbox.
+// pick "JMB/MC phone" in the from menu to see the alerts
+const INBOX_URL = "/dev/fake-inbox";
+const INBOX_SECONDS = 3;
 
 const chat = document.getElementById("chat");
 const form = document.getElementById("send-form");
@@ -20,6 +26,9 @@ const removePhotoButton = document.getElementById("remove-photo");
 
 // each fake number keeps its own chat, cleared when you reload
 const histories = {};
+// last inbox message shown for each number (start from "now" so old ones aren't replayed)
+const lastInboxId = {};
+let inboxStart = null;
 
 
 function currentTime() {
@@ -49,11 +58,14 @@ function drawBubble(message) {
 }
 
 function addMessage(who, text, imageUrl) {
-    const sender = senderSelect.value;
+    addMessageFor(senderSelect.value, who, text, imageUrl);
+}
+
+function addMessageFor(sender, who, text, imageUrl) {
     if (!histories[sender]) histories[sender] = [];
     const message = { who: who, text: text, imageUrl: imageUrl, time: currentTime() };
     histories[sender].push(message);
-    drawBubble(message);
+    if (sender === senderSelect.value) drawBubble(message);
 }
 
 function showHistory() {
@@ -182,4 +194,41 @@ form.addEventListener("submit", async function (event) {
     }
 });
 
-senderSelect.addEventListener("change", showHistory);
+senderSelect.addEventListener("change", function () {
+    showHistory();
+    checkInbox();
+});
+
+
+// ---- fake inbox: alerts and closing messages ------------------------------
+
+let inboxBusy = false;
+
+async function checkInbox() {
+    if (inboxBusy) return;
+    inboxBusy = true;
+    const sender = senderSelect.value;
+    try {
+        if (inboxStart === null) {
+            const first = await fetch(INBOX_URL + "?number=" + encodeURIComponent(sender) + "&after=999999999");
+            if (!first.ok) return;
+            inboxStart = (await first.json()).latest;
+        }
+        const after = lastInboxId[sender] !== undefined ? lastInboxId[sender] : inboxStart;
+        const response = await fetch(INBOX_URL + "?number=" + encodeURIComponent(sender) + "&after=" + after);
+        if (!response.ok) return;
+        const answer = await response.json();
+        lastInboxId[sender] = after;
+        for (const message of answer.messages) {
+            addMessageFor(sender, "bot", message.body, null);
+            lastInboxId[sender] = message.id;
+        }
+    } catch (error) {
+        // server busy or restarting: try again next time
+    } finally {
+        inboxBusy = false;
+    }
+}
+
+checkInbox();
+setInterval(checkInbox, INBOX_SECONDS * 1000);

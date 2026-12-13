@@ -1,42 +1,54 @@
-"""WasteWise WhatsApp adapter. Run separately from the local main API."""
-import os
+"""WasteWise WhatsApp adapter: real WhatsApp messages through the Twilio sandbox.
+
+Owner: bot and WhatsApp (Naik). The tech lead turned it into a router of the main app
+(it used to be a second server) and let it work out the webhook URL by itself.
+
+Twilio calls POST /whatsapp for every message a resident sends to the sandbox number.
+This file only does the Twilio parts:
+    1. check the request really comes from our Twilio account (signature check)
+    2. download the photo from Twilio, if there is one
+    3. pass the message to the bot (bot_whatsapp/main.py: handle_message)
+    4. send the bot's reply back as TwiML, which Twilio delivers on WhatsApp
+
+Setup steps (Twilio sandbox, ngrok tunnel, .env) are in docs/SETUP_GUIDE.md.
+"""
+
 import re
-from io import BytesIO
+from collections import OrderedDict
 from threading import Lock
 from urllib.parse import urlsplit
-from collections import OrderedDict
 
 import requests
-from fastapi import FastAPI, Request, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from starlette.datastructures import UploadFile
 from twilio.request_validator import RequestValidator
 from twilio.twiml.messaging_response import MessagingResponse
-from main import chat
 
-app = FastAPI(title="WasteWise WhatsApp", docs_url=None, redoc_url=None, openapi_url=None)
-SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
-TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
-URL = os.environ.get("TWILIO_WEBHOOK_URL", "")
-MODE = os.environ.get("WASTEWISE_REPLY_MODE", "trial")
-LIMIT = 5 * 1024 * 1024
+from bot_whatsapp.main import handle_message
+from core import config
+
+router = APIRouter()
+
+PHOTO_TYPES = ("image/jpeg", "image/png")
 lock = Lock()
-seen = OrderedDict()
+seen = OrderedDict()   # Twilio retries slow requests: answer each MessageSid only once
 
 
 def download_photo(url):
+    """Fetch the photo from Twilio (only from our own account's media URLs)."""
+    sid = config.TWILIO_ACCOUNT_SID
     parsed = urlsplit(url)
-    path = rf"/2010-04-01/Accounts/{re.escape(SID)}/Messages/[A-Za-z0-9]+/Media/[A-Za-z0-9]+(?:\.json)?"
+    path = rf"/2010-04-01/Accounts/{re.escape(sid)}/Messages/[A-Za-z0-9]+/Media/[A-Za-z0-9]+(?:\.json)?"
     if parsed.scheme != "https" or parsed.netloc != "api.twilio.com" or not re.fullmatch(path, parsed.path):
         raise ValueError("Unexpected media URL")
-    with requests.get(url, auth=(SID, TOKEN), stream=True, timeout=(4, 8)) as response:
+    with requests.get(url, auth=(sid, config.TWILIO_AUTH_TOKEN), stream=True, timeout=(4, 8)) as response:
         response.raise_for_status()
         content = bytearray()
         for chunk in response.iter_content(65536):
             content.extend(chunk)
-            if len(content) > LIMIT:
+            if len(content) > config.MAX_PHOTO_BYTES:
                 raise ValueError("Photo too large")
-    return UploadFile(filename="whatsapp-photo", file=BytesIO(content))
+    return bytes(content)
 
 
 def handle(form):
@@ -49,48 +61,61 @@ def handle(form):
     with lock:
         if mid in seen:
             return seen[mid]
-        photo = None
-        try:
-            if form.get("MediaUrl0"):
-                if form.get("MediaContentType0") not in ("image/jpeg", "image/png"):
-                    reply = "Please upload a JPG or PNG photograph."
-                else:
-                    photo = download_photo(str(form["MediaUrl0"]))
-                    reply = chat(user_id=sender, message=str(form.get("Body", "")), photo=photo)["reply"]
+    body = str(form.get("Body", ""))
+    try:
+        if form.get("MediaUrl0"):
+            if form.get("MediaContentType0") not in PHOTO_TYPES:
+                reply = "Please upload a JPG or PNG photograph."
             else:
-                reply = chat(user_id=sender, message=str(form.get("Body", "")), photo=None)["reply"]
-        except ValueError:
-            reply = "Unable to accept this photo. Please send a JPG or PNG under 5 MB."
-        except requests.RequestException:
-            reply = "Unable to retrieve your photo. Please try again."
-        finally:
-            if photo is not None:
-                photo.file.close()
+                photo = download_photo(str(form["MediaUrl0"]))
+                reply = handle_message(sender, body, photo, source="whatsapp")
+        else:
+            reply = handle_message(sender, body, None, source="whatsapp")
+    except ValueError:
+        reply = "Unable to accept this photo. Please send a JPG or PNG under 5 MB."
+    except requests.RequestException:
+        reply = "Unable to retrieve your photo. Please try again."
+    with lock:
         seen[mid] = reply
         if len(seen) > 1000:
             seen.popitem(last=False)
-        return reply
+    return reply
 
 
-@app.get("/")
+def webhook_url(request: Request):
+    """The exact public URL Twilio called (needed for the signature check).
+    Uses TWILIO_WEBHOOK_URL from .env if set, otherwise rebuilds it from the
+    headers ngrok / Cloudflare add, so a new ngrok URL needs no .env change."""
+    if config.TWILIO_WEBHOOK_URL:
+        return config.TWILIO_WEBHOOK_URL
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+    host = request.headers.get("x-forwarded-host", request.headers.get("host", "")).split(",")[0].strip()
+    url = f"{proto}://{host}{request.url.path}"
+    if request.url.query:
+        url += "?" + request.url.query
+    return url
+
+
+@router.get("/whatsapp")
 def health():
-    return {"status": "online", "reply_mode": MODE, "configured": bool(SID and TOKEN and URL)}
+    return {"status": "online", "reply_mode": config.REPLY_MODE, "configured": config.twilio_ready()}
 
 
-@app.post("/whatsapp")
+@router.post("/whatsapp")
 async def whatsapp(request: Request):
-    if not (SID and TOKEN and URL):
-        raise HTTPException(503, "Webhook credentials not configured")
+    if not config.twilio_ready():
+        raise HTTPException(503, "Twilio credentials are not set in .env")
     form = await request.form()
-    if not RequestValidator(TOKEN).validate(URL, form, request.headers.get("X-Twilio-Signature", "")):
+    signature = request.headers.get("X-Twilio-Signature", "")
+    if not RequestValidator(config.TWILIO_AUTH_TOKEN).validate(webhook_url(request), dict(form), signature):
         raise HTTPException(403, "Invalid Twilio signature")
-    if form.get("AccountSid") != SID:
+    if form.get("AccountSid") != config.TWILIO_ACCOUNT_SID:
         raise HTTPException(403, "Unexpected account")
     reply = await run_in_threadpool(handle, form)
-    if MODE == "twiml":
-        response = MessagingResponse()
+    response = MessagingResponse()
+    if config.REPLY_MODE == "twiml":
         response.message(reply)
-        return Response(str(response), media_type="application/xml")
-    # Limited trial: process the input and show the intended reply locally.
-    print("WasteWise intended reply:", reply, flush=True)
-    return Response(status_code=204)
+    else:
+        # "log" mode: process the message but don't spend trial credit on the reply.
+        print("WasteWise intended reply:", reply, flush=True)
+    return Response(str(response), media_type="application/xml")

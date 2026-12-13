@@ -39,6 +39,12 @@ async function shrinkPhoto(file) {
     return new File([blob], "photo.jpg", { type: "image/jpeg" });
 }
 
+function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
 function showResult(ok, html) {
     result.className = ok ? "ok" : "bad";
     result.innerHTML = html;
@@ -80,15 +86,16 @@ form.addEventListener("submit", async function (event) {
         if (!response.ok) throw new Error(answer.detail || "Something went wrong.");
 
         const caseLink = CASE_PAGE_URL + encodeURIComponent(answer.report_id);
-        let message = "Report submitted for <b>" + answer.location + "</b>.<br>"
-            + "<a href='" + caseLink + "'>Open case " + answer.report_id + " →</a>";
-        if (answer.has_photo) message += "<br>The photo will be tagged automatically in a few seconds.";
+        let message = "Report submitted for <b>" + escapeHtml(answer.location) + "</b>.<br>"
+            + "<a href='" + caseLink + "'>Open case " + escapeHtml(answer.report_id) + " →</a>";
+        if (answer.has_photo && answer.ai_on) message += "<br>The photo will be tagged automatically in a few seconds.";
+        if (!answer.has_photo) message += "<br>No photo: please set the waste type on the case page so it gets a risk score.";
         showResult(true, message);
 
         form.reset();
         preview.hidden = true;
     } catch (error) {
-        showResult(false, error.message);
+        showResult(false, escapeHtml(error.message));
     } finally {
         submitButton.disabled = false;
     }
