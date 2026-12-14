@@ -173,14 +173,14 @@
 .lock-time { text-align: center; margin-bottom: 18px; }
 .lock-time .clock { display: block; font: 600 68px/1 var(--font-sign); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .lock-time .date { display: block; font: 500 15px/1.4 var(--font-text); opacity: 0.85; margin-top: 4px; }
-.lock-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; overflow-y: auto; flex: 1; align-content: start; position: relative; z-index: 1; }
+.lock-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; overflow-y: auto; flex: 1; align-content: start; position: relative; z-index: 1; }
 .lock-list li {
     background: rgba(255, 255, 255, 0.93); color: #111; border-radius: 16px; padding: 10px 12px;
     font: 400 13px/1.35 var(--font-phone);
 }
 .lock-list .note-app { display: flex; justify-content: space-between; font-size: 11.5px; color: #555; margin-bottom: 2px; }
 .lock-list b { display: block; font-size: 14px; }
-.lock-list p { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.lock-list p { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
 .lock-hint { text-align: center; font-size: 13px; opacity: 0.75; position: relative; z-index: 1; margin-top: 8px; }
 .skyline {   /* Desa Mentari's blocks along the bottom of the wallpaper */
     position: absolute; left: 0; right: 0; bottom: 0; height: 150px; opacity: 0.22; pointer-events: none;
