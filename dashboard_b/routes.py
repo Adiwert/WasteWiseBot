@@ -5,7 +5,7 @@ JMB/MC actions, closing flow and the monthly council report.
 Owner: Dashboard B (Michael). Integration (tech lead): reads and writes the SQLite
 database through core/cases.py, adds the JMB/MC actions from the plan (assign,
 escalate to the council, correct the label, close with an after-photo), sorts the
-list by health risk with filters, and uses the shared Mentari CleanWatch look
+list by health risk with filters, and uses the shared WasteWiseBot look
 (/static/theme.css and /static/dashboard.css).
 
 All routes are on one APIRouter, added to the main app in app.py.
@@ -89,7 +89,7 @@ def topbar(active):
     nav = "".join(f'<a href="{href}"{" aria-current=page" if key == active else ""}>{name}</a>'
                   for href, name, key in links)
     return f"""<header class="topbar">
-  <a class="sign" href="/demo"><span class="sign-name">Mentari CleanWatch</span><span class="sign-place">Desa Mentari, Petaling Jaya</span></a>
+  <a class="sign" href="/demo"><span class="sign-name">WasteWiseBot</span><span class="sign-place">Desa Mentari, Petaling Jaya</span></a>
   <nav class="nav" aria-label="Pages">{nav}</nav>
   <div class="topbar-end"><span class="plate" title="Phones, messages and the photo check are simulated">Prototype</span></div>
 </header>"""
@@ -99,7 +99,7 @@ def layout(title, active, body):
     """Wraps a page in the shared top bar and look."""
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(title)} - Mentari CleanWatch</title>
+<title>{escape(title)} - WasteWiseBot</title>
 <link rel="icon" href="/static/favicon.svg">
 <link rel="stylesheet" href="/static/theme.css?v=4"><link rel="stylesheet" href="/static/dashboard.css?v=1">
 </head><body>{topbar(active)}<main class="page">{body}</main></body></html>"""
@@ -326,12 +326,16 @@ def case_detail(ref: str, msg: str = ""):
         actions = f'<section class="panel panel-pad done-panel"><h2>Resolved</h2><p>{closed}</p><p class="muted small">{nice_date(r["resolved_at"])}</p></section>'
     else:
         photo_needed = r["tag"] != "not_rubbish"
+        if config.PUBLIC_DEMO:
+            photo_field = '<p class="small">The public demo uses a stand-in after-photo.</p>'
+        else:
+            photo_field = (f'<div><label for="after">After-photo of the cleaned spot{"" if photo_needed else " (not needed: not rubbish)"}</label>'
+                           f'<input id="after" type="file" name="after_photo" accept="image/jpeg,image/png,image/webp" {"required" if photo_needed else ""}></div>')
         actions = f"""
         <section class="panel panel-pad actions-panel">
           <h2>Clear this case</h2>
           <form action="/dashboard-b/cases/{rid}/close" method="post" enctype="multipart/form-data" class="stack">
-            <div><label for="after">After-photo of the cleaned spot{"" if photo_needed else " (not needed: not rubbish)"}</label>
-            <input id="after" type="file" name="after_photo" accept="image/jpeg,image/png,image/webp" {"required" if photo_needed else ""}></div>
+            {photo_field}
             <div><label for="close-type">Waste type</label><select id="close-type" name="waste_type">{label_options}</select></div>
             <button class="btn btn-wide" type="submit">Mark as resolved</button>
           </form>
@@ -429,7 +433,11 @@ def label_case(ref: str, label: str = Form(...)):
 
 @router.post("/dashboard-b/cases/{ref}/close")
 def close_case(ref: str, after_photo: UploadFile | None = File(None), waste_type: str = Form("")):
-    data = after_photo.file.read(config.MAX_PHOTO_BYTES + 1) if after_photo is not None and after_photo.filename else None
+    if config.PUBLIC_DEMO:   # public demo website: the stand-in after-photo, never an upload
+        from core.demo import after_photo as demo_after_photo
+        data = demo_after_photo()
+    else:
+        data = after_photo.file.read(config.MAX_PHOTO_BYTES + 1) if after_photo is not None and after_photo.filename else None
     label = waste_type if waste_type in LABELS else None
     return _run_action(ref, cases.resolve, data, label)
 
@@ -527,6 +535,6 @@ def monthly_report(month: str = ""):
     </div>
     {escalated_html}
     <section class="report-section"><h2>Every case this month</h2>{table}</section>
-    <p class="muted small footnote">Made by Mentari CleanWatch on {config.now().strftime("%d %B %Y, %H:%M")}. Prototype: no names or
+    <p class="muted small footnote">Made by WasteWiseBot on {config.now().strftime("%d %B %Y, %H:%M")}. Prototype: no names or
        phone numbers are stored. The health risk weights are explained in ai_evaluation/risk.py.</p>"""
     return layout(f"Monthly report {month}", "report", body)

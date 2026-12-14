@@ -1,10 +1,14 @@
-# Mentari CleanWatch (WasteWise Desa Mentari)
+# WasteWiseBot
 
 A rubbish reporting and monitoring **prototype** for Desa Mentari, Petaling Jaya.
 Residents report rubbish on WhatsApp: a photo, the nearest landmark's number, YES. No app, no login.
 The system checks the photo, merges duplicate reports, scores the health risk, spots hotspots and
 rubbish that comes back after a cleanup, and alerts the JMB/MC. The JMB/MC acts on the case, closes it
 with an after-photo, and the resident gets a closing message.
+
+One name for everything: the app, the GitHub repo and the website are all **WasteWiseBot**.
+(The bot introduces itself to residents as "WasteWise Desa Mentari"; the half-done poster still says
+"Mentari CleanWatch" and should be changed to match.)
 
 MPU3422 Community Service for Planetary Health, Sunway University. Tutorial 11, Group 1.
 Theme 4: Clean Environment Monitoring. SDG 11.6, 3.3 / 3.9, 12.
@@ -39,7 +43,14 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Open **http://localhost:8000**. The first start fills the database with 10 demo cases.
+Your browser opens **http://localhost:8000** by itself (if not, type that address into Chrome or Edge).
+Keep the terminal open while you use it; `Ctrl+C` stops the app. The first start fills the database with 10 demo cases.
+
+> **Use a real browser, not a preview inside VS Code.** The pages come from the running app, so opening
+> `web/demo.html` with VS Code's Live Server / Live Preview shows a broken page. Run `python run.py` in VS Code's
+> terminal, then use Chrome or Edge.
+
+**Put it online:** the repo is ready for a free public link on Render: see [docs/PUBLISH_ONLINE.md](docs/PUBLISH_ONLINE.md).
 
 | Page | URL | What it shows |
 | --- | --- | --- |
@@ -71,7 +82,7 @@ Open **http://localhost:8000**. The first start fills the database with 10 demo 
 python -m pytest
 ```
 
-74 tests cover the live demo and the simulated photo check, the bot conversation in all four languages,
+75 tests cover the live demo, the public website mode and the simulated photo check, the bot conversation in all four languages,
 the duplicate, hotspot and returned rules, the risk score, the JMB/MC actions, closing messages, the assisted
 form, every page, the Twilio signature check and privacy (no phone numbers stored). No API keys needed.
 Darv's `ai_evaluation/test_rules.py` runs as part of it. Results: [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md).

@@ -116,18 +116,22 @@ let residentNumber = "whatsapp:+60100000001";
 let jmbNumber = "whatsapp:+60100000099";
 let lockTimer = null;
 
-if (solo) {
-    // each visitor's phone gets its own pretend number, so their chats don't mix
+// each visitor's own pretend number, so two people's chats never mix
+// (used on a visitor's phone and on the public website; the laptop demo uses the fixed demo number)
+function ownNumber() {
+    const fresh = () => "whatsapp:+6010000" + (1000 + Math.floor(Math.random() * 8999));
     try {
-        residentNumber = localStorage.getItem("ww-demo-number") || "";
-        if (!residentNumber) {
-            residentNumber = "whatsapp:+6010000" + (1000 + Math.floor(Math.random() * 8999));
-            localStorage.setItem("ww-demo-number", residentNumber);
+        let number = localStorage.getItem("ww-demo-number");
+        if (!number) {
+            number = fresh();
+            localStorage.setItem("ww-demo-number", number);
         }
+        return number;
     } catch (error) {
-        residentNumber = "whatsapp:+6010000" + (1000 + Math.floor(Math.random() * 8999));
+        return fresh();
     }
 }
+if (solo) residentNumber = ownNumber();
 
 const YES_NO = [
     { test: /\bYES\b/, yes: "Yes", no: "No" },
@@ -542,8 +546,10 @@ resetButton?.addEventListener("click", async () => {
 (async function start() {
     try {
         const setup = await getJSON("/demo/api/setup");
-        if (!solo) residentNumber = setup.resident;
+        if (setup.public) residentNumber = ownNumber();
+        else if (!solo) residentNumber = setup.resident;
         jmbNumber = setup.jmb;
+        if (setup.public) $(".tray-upload", resident.el).hidden = true;   // public site: sample photos only
     } catch (error) { /* keep the defaults */ }
     await Promise.all([startInbox(residentNumber), jmbPhone ? startInbox(jmbNumber) : null].filter(Boolean)).catch(() => {});
     if (jmbPhone) jmbPhone.lock();

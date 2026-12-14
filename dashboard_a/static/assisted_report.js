@@ -102,3 +102,10 @@ form.addEventListener("submit", async function (event) {
 });
 
 loadPlaces();
+
+// public demo website: no photo uploads, so hide the photo field
+fetch("/demo/api/setup").then((response) => response.json()).then((setup) => {
+    if (!setup.public) return;
+    const field = document.getElementById("photo");
+    if (field) field.closest("div").hidden = true;
+}).catch(() => {});

@@ -30,6 +30,7 @@ router = APIRouter()
 
 WEB_DIR = config.ROOT_DIR / "web"
 RESIDENT = "whatsapp:+60100000001"
+NO_UPLOADS = "The public demo only uses the sample photos. Tap the clip and pick one."
 
 
 @router.get("/demo")
@@ -45,6 +46,7 @@ def resident_page():
 @router.get("/demo/api/setup")
 def setup():
     return {"resident": RESIDENT, "jmb": config.DEMO_JMB_NUMBER, "photo_check": config.ai_mode(),
+            "public": config.PUBLIC_DEMO,
             "landmarks": [{"number": l["number"], "name": l["name"]} for l in cases.get_landmarks()]}
 
 
@@ -84,6 +86,8 @@ def chat(user_id: str = Form(RESIDENT), message: str = Form(""), sample: str = F
         except ValueError:
             raise HTTPException(status_code=400, detail="Unknown sample photo")
     elif photo is not None and photo.filename:
+        if config.PUBLIC_DEMO:
+            raise HTTPException(status_code=403, detail=NO_UPLOADS)
         photo_data = photo.file.read(config.MAX_PHOTO_BYTES + 1)
     reply = handle_message(user_id, message, photo_data, source="fake")
     refs = re.findall(r"WW-\d{4,}", reply)
@@ -181,7 +185,9 @@ def lan_address():
 
 @router.get("/demo/api/phone-link")
 def phone_link():
-    return {"url": f"http://{lan_address()}:{config.PORT}/demo/resident", "lan": config.LAN_MODE}
+    if config.PUBLIC_DEMO:   # public website: any phone can open it, on Wi-Fi or mobile data
+        return {"url": f"{config.DASHBOARD_URL}/demo/resident", "lan": True, "public": True}
+    return {"url": f"http://{lan_address()}:{config.PORT}/demo/resident", "lan": config.LAN_MODE, "public": False}
 
 
 @lru_cache(maxsize=1)

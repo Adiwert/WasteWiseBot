@@ -49,7 +49,8 @@ Open `.env` in VS Code (not Notepad, which may save it as `.env.txt`). Every lin
 python run.py
 ```
 
-Open http://localhost:8000: it goes to the **live demo**. The first start fills an empty database with
+Your browser opens http://localhost:8000 by itself and goes to the **live demo** (`python run.py --no-browser`
+stops that). Use Chrome or Edge, not a preview inside VS Code. The first start fills an empty database with
 10 demo cases (a hotspot at the Playground, a case that came back, a merged duplicate, an assisted report).
 
 - **Start over** on the demo page brings back fresh demo data (or `python -m core.seed --reset` in the terminal).
@@ -179,6 +180,7 @@ Removing a row hides that landmark (old cases keep it).
 | `python` is not found | Reinstall Python with "Add Python to PATH" ticked, or use `py` instead of `python` on Windows. |
 | `ModuleNotFoundError` | The virtual environment isn't active (`.venv\Scripts\activate`), or run `pip install -r requirements.txt` again. |
 | "Address already in use" | Another copy is running: close it, or `python run.py --port 8001`. |
+| The page opens inside VS Code, or looks broken | Open http://localhost:8000 in Chrome or Edge while `python run.py` runs. Don't open the .html files directly or with Live Server. |
 | The demo page looks unstyled | Hard refresh (Ctrl+F5). The page needs `/static/...` files from the app, so open it through `http://localhost:8000`, not as a file. |
 | Map shows pins but no map | The map background needs internet. Pins, popups and the rest still work offline. |
 | The resident phone asks for a language again | Normal after **Start over**: every chat starts fresh. |

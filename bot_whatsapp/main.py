@@ -200,5 +200,7 @@ def chat(
 ):
     photo_data = None
     if photo is not None and photo.filename:
+        if config.PUBLIC_DEMO:   # public demo website: no photos from strangers
+            return {"reply": "The public demo only uses the sample photos."}
         photo_data = photo.file.read(config.MAX_PHOTO_BYTES + 1)
     return {"reply": handle_message(user_id, message, photo_data, source="fake")}

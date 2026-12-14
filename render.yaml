@@ -1,0 +1,20 @@
+# Render "Blueprint": publishes the dummy prototype as a free public website.
+# On render.com: New > Blueprint > pick this repo > Apply. Guide: docs/PUBLISH_ONLINE.md
+services:
+  - type: web
+    name: wastewisebot
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    # one process only: the chat keeps each phone's place in the conversation in memory
+    startCommand: uvicorn app:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PUBLIC_DEMO
+        value: "true"
+      - key: AI_TAGGING
+        value: demo
+      - key: PHONE_HASH_SALT
+        generateValue: true

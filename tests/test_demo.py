@@ -108,3 +108,29 @@ def test_brand_new_database_starts_with_demo_data(tmp_path, monkeypatch):
     with TestClient(app.app) as fresh:
         assert len(fresh.get("/api/cases").json()) == 9          # 10 reports, one merged
         assert fresh.get("/").url.path == "/demo"
+
+
+def test_public_demo_website(client, monkeypatch):
+    from conftest import make_photo
+
+    monkeypatch.setattr(config, "PUBLIC_DEMO", True)
+    web = {"Host": "wastewisebot.onrender.com", "X-Forwarded-For": "1.2.3.4"}
+    for page in ("/demo", "/dashboard-b/cases", "/dashboard/map", "/api/cases", "/booth"):
+        assert client.get(page, headers=web).status_code == 200, page
+    assert client.get("/dev/fake-whatsapp", headers=web).status_code == 404       # test pages stay private
+    assert client.get("/demo/api/setup").json()["public"]
+    assert client.get("/demo/api/phone-link").json()["url"].endswith("/demo/resident")
+
+    # strangers can't upload photos: sample photos only
+    photo = {"photo": ("x.jpg", make_photo(), "image/jpeg")}
+    assert client.post("/demo/api/chat", data={"user_id": RESIDENT}, files=photo).status_code == 403
+    assert client.post("/dashboard/api/assisted-report", data={"landmark_id": 1, "description": "Bags"},
+                       files={"photo": ("x.jpg", make_photo(), "image/jpeg")}).status_code == 400
+
+    # closing a case uses the stand-in after-photo
+    demo_report(client)
+    page = client.get("/dashboard-b/cases/WW-0001").text
+    assert "stand-in after-photo" in page and 'name="after_photo"' not in page
+    client.post("/dashboard-b/cases/WW-0001/close", data={"waste_type": "illegal_dumping"})
+    case = cases.get_case(1)
+    assert case["status"] == "Resolved" and any(p["kind"] == "after" for p in case["photos"])

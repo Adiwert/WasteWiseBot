@@ -231,6 +231,8 @@ async def assisted_report(
 
     photo_data = None
     if photo is not None and photo.filename:
+        if config.PUBLIC_DEMO:   # public demo website: no photos from strangers
+            raise HTTPException(status_code=400, detail="The public demo doesn't take photo uploads. Send the report without one.")
         if ALLOWED_TYPES.get(photo.content_type) is None:
             raise HTTPException(status_code=400, detail="Only JPG, PNG or WEBP photos are allowed.")
         photo_data = await photo.read()

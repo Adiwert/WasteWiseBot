@@ -128,8 +128,12 @@ def twilio_ready():
 
 
 # ---- Dashboard and privacy --------------------------------------------------
-# Link put in JMB/MC alerts. The dashboard only opens on the laptop or the local network.
-DASHBOARD_URL = _text("DASHBOARD_URL", "http://localhost:8000").rstrip("/")
+# Link put in JMB/MC alerts. On Render it is the site's own address (RENDER_EXTERNAL_URL).
+DASHBOARD_URL = (_text("DASHBOARD_URL") or _text("RENDER_EXTERNAL_URL") or "http://localhost:8000").rstrip("/")
+# Public demo website (Render): anyone with the link can use it, so the dashboard is reachable from
+# the internet, visitors can only use the sample photos (no uploads), and the after-photo is the
+# demo one. The data is pretend and starts fresh whenever the site restarts.
+PUBLIC_DEMO = _bool("PUBLIC_DEMO", False)
 # When the app is reachable through ngrok/Cloudflare, only the WhatsApp webhook is public.
 # Set to true only if you really want the dashboard on the internet (there is no login).
 ALLOW_REMOTE_DASHBOARD = _bool("ALLOW_REMOTE_DASHBOARD", False)

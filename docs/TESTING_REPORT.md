@@ -4,7 +4,7 @@ Tech lead task: *full system integration testing and resolving technical issues*
 First run on 10 Dec 2026 (all four branches merged). Updated 13 Dec 2026 on `main` for the dummy prototype
 and the new interface. Python 3.13 (cloud) and 3.10 (the laptop's Linux shell).
 
-## 1 Automated tests: 74 passed, 0 failed
+## 1 Automated tests: 75 passed, 0 failed
 
 `python -m pytest` (about 3 seconds, no API keys needed: Gemini and Twilio are replaced by fakes).
 
@@ -13,7 +13,7 @@ and the new interface. Python 3.13 (cloud) and 3.10 (the laptop's Linux shell).
 | `tests/test_rules.py` | 18 | Duplicate rule (same photo, same place + type in 48 h, open cases only, untagged kept apart, picks the first case) and hotspot rule (3 in 7 days, duplicates / not-rubbish / old cases left out, one alert) |
 | `tests/test_bot.py` | 15 | Language menu, all 4 languages, off-topic reply, landmark list from the database, invalid number, cancel / NO, wrong file type, photo over 5 MB, not-rubbish photo turned away when Gemini is sure and kept when unsure, photo sent before choosing a language, JMB/MC `status`, **no phone number anywhere in the database** |
 | `tests/test_workflow.py` | 16 | Duplicate merged (one alert, both photos in history), same photo re-sent, hotspot + single hotspot alert, closing message to every reporter in their own language, pending closing message delivered on the next message, returned within 14 days, assign / escalate / correct label (risk re-scored), resolved cases locked, after-photo required, assisted report with and without photo, Gemini slower than the reply, AI switched off, stats endpoint, not-rubbish case closed without an after-photo or a "cleared" message |
-| `tests/test_demo.py` | 10 | Simulated photo check works with no API key and answers like the real tagger, sample photos, the case journey from report to "cleared and resident told", JMB/MC phone buttons (assign, clear, refused on a cleared case), the closing message on the resident's phone, a merged report's journey stopping at the duplicate check, pretend numbers only, Start over, demo data on a brand-new database |
+| `tests/test_demo.py` | 11 | Public website mode (pages open from the internet, test pages hidden, no photo uploads, stand-in after-photo). Simulated photo check works with no API key and answers like the real tagger, sample photos, the case journey from report to "cleared and resident told", JMB/MC phone buttons (assign, clear, refused on a cleared case), the closing message on the resident's phone, a merged report's journey stopping at the duplicate check, pretend numbers only, Start over, demo data on a brand-new database |
 | `tests/test_pages_and_whatsapp.py` | 15 | Every page and API loads with demo data, case list sorted by risk, booth QR code, Twilio webhook (signed message, bad signature, other account, full report with a photo, retried message answered once, URL rebuilt from tunnel headers, photos only from api.twilio.com), dashboard hidden from the tunnel but open on the local network, and Darv's `ai_evaluation/test_rules.py` (17 checks) |
 
 ## 2 End-to-end runs in a real browser
@@ -79,7 +79,7 @@ They matter only if the team later connects the real services.
 
 | Indicator | Target | How | Now |
 | --- | --- | --- | --- |
-| Functional test cases pass | ≥ 90% | `python -m pytest` | 74 / 74 = 100% |
+| Functional test cases pass | ≥ 90% | `python -m pytest` | 75 / 75 = 100% |
 | Classification accuracy | ≥ 20 labelled images | `ai_evaluation/evaluate.py` → `report.md` | 26 photos, 92% (re-run on ≥ 100 with the final model) |
 | Data completeness | ≥ 90% of valid reports with all fields | `/api/stats` → `data_completeness` | 100% in tests and demo data |
 | Hotspots grouped correctly | repeated reports at a landmark | `tests/test_rules.py`, map | passing |

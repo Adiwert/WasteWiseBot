@@ -15,6 +15,7 @@ WhatsApp, real AI or real landmarks. Everything is now on `main` (no separate in
 | Case list, case page and monthly report redrawn on the new look | `dashboard_b/routes.py` (Michael's routes and actions kept) |
 | Booth QR code opens the resident chat on a visitor's own phone (same Wi-Fi) | `dashboard_a/static/booth.html` |
 | An empty database gets the 10 demo cases on first start; `/` opens the live demo | `app.py` |
+| Public website on Render (free): `render.yaml`, public demo mode with sample photos only | `docs/PUBLISH_ONLINE.md` |
 
 The real Twilio webhook and Gemini tagger are still in the code and still tested, ready if the team ever
 connects them. The older fake WhatsApp test page (`/dev/fake-whatsapp`) still works but is no longer in the menu.

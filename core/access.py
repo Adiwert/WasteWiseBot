@@ -11,6 +11,7 @@ paths in PUBLIC_PATHS. The dashboard keeps working on the laptop itself and on t
 same Wi-Fi (e.g. a teammate's phone at the booth).
 
 Set ALLOW_REMOTE_DASHBOARD=true in .env only if you really need the dashboard online.
+On the public demo website (PUBLIC_DEMO=true, pretend data only) everything is open except /dev/.
 """
 
 import ipaddress
@@ -48,7 +49,12 @@ def from_tunnel(request: Request):
 
 
 async def local_only_middleware(request: Request, call_next):
-    if (not config.ALLOW_REMOTE_DASHBOARD and from_tunnel(request)
-            and not request.url.path.startswith(PUBLIC_PATHS)):
+    path = request.url.path
+    if config.PUBLIC_DEMO:
+        # public demo website: everything is open except the developer test pages
+        if path.startswith("/dev/"):
+            return PlainTextResponse("Not found", status_code=404)
+        return await call_next(request)
+    if not config.ALLOW_REMOTE_DASHBOARD and from_tunnel(request) and not path.startswith(PUBLIC_PATHS):
         return PlainTextResponse("Not found", status_code=404)
     return await call_next(request)
