@@ -6,6 +6,10 @@ The system checks the photo, merges duplicate reports, scores the health risk, s
 rubbish that comes back after a cleanup, and alerts the JMB/MC. The JMB/MC acts on the case, closes it
 with an after-photo, and the resident gets a closing message.
 
+**Try it now:** WasteWiseBot is deployed, and anyone can open it in a browser at
+**https://wastewisebot.onrender.com/demo**. There is nothing to install. It runs on Render's free plan, so if
+nobody has used it for 15 minutes, the first visit takes about a minute to wake up.
+
 One name for everything: the app, the GitHub repo and the website are all **WasteWiseBot**.
 (The bot introduces itself to residents as "WasteWise Desa Mentari"; the half-done poster still says
 "Mentari CleanWatch" and should be changed to match.)
@@ -50,7 +54,11 @@ Keep the terminal open while you use it; `Ctrl+C` stops the app. The first start
 > `web/demo.html` with VS Code's Live Server / Live Preview shows a broken page. Run `python run.py` in VS Code's
 > terminal, then use Chrome or Edge.
 
-**Put it online:** the repo is ready for a free public link on Render: see [docs/PUBLISH_ONLINE.md](docs/PUBLISH_ONLINE.md).
+**Online version:** the same app is live at **https://wastewisebot.onrender.com/demo**, published from this repo on
+Render. Every push to `main` updates the website by itself. How it was set up: [docs/PUBLISH_ONLINE.md](docs/PUBLISH_ONLINE.md).
+
+Every page below opens online too: add its URL to `https://wastewisebot.onrender.com`
+(for example https://wastewisebot.onrender.com/dashboard/map), or to `http://localhost:8000` when you run it yourself.
 
 | Page | URL | What it shows |
 | --- | --- | --- |
